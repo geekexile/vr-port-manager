@@ -6,6 +6,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
@@ -277,6 +278,15 @@ class Steam(Base):
     def test_launch_request(self):
         cmd = steam.launch_command(2475608164, 42)
         self.assertEqual(cmd[-2:], ["42", "steam://rungameid/10632656102124158976"])
+
+    def test_running_ports(self):
+        """podman has to be started by systemd, or its helper keeps this app "running" in Steam."""
+        answer = mock.Mock(stdout="lepton-steamlaunch-2475608164\nsomething-else\n")
+        with mock.patch.object(steam.subprocess, "run", return_value=answer) as run:
+            self.assertEqual(steam.running(), {2475608164})
+        self.assertEqual(run.call_args.args[0][:2], ["systemd-run", "--user"])
+        with mock.patch.object(steam.subprocess, "run", side_effect=FileNotFoundError):
+            self.assertEqual(steam.running(), set())
 
 
 if __name__ == "__main__":

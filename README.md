@@ -88,6 +88,8 @@ It is a normal Linux app, not an Android one. On the Frame every Android app liv
 
 Everything about a port is in `ports/<id>.json`: package, data folder, games, mods, how to recognize its files. Its `style` picks the class in `portmanager/port.py` that finds the games and builds the command, and the functions in `portmanager/files.py` that recognize and check files: `doom` (`-iwad`, `-file`), `quake` (a folder per game) or `raze` (`-gamegrp`). A port with other arguments needs a new style.
 
+The app never runs podman (the ports' containers) directly, but through `systemd-run`: podman's first command after a boot leaves a helper process running, and Steam would count that as this app still being open.
+
 Worth knowing about the command lines:
 
 - Quality options come before the game switches: the option reader these ports share takes `-hipnotic --msaa 2` as one option and loses the 2.

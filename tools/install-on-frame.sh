@@ -5,7 +5,8 @@ src="$(dirname "$(readlink -f "$0")")"
 app="$HOME/Applications/vr-port-manager"
 [[ -f "$src/launch.sh" && -d "$src/lib/PySide6" ]] || { echo "Run this from the unpacked package." >&2; exit 1; }
 mkdir -p "$app" "$HOME/.local/share/applications"
-rsync -a --delete --exclude install-on-frame.sh "$src/" "$app/"
+# --checksum: the packaged files all carry the same date, so a change that keeps a file's size would be skipped
+rsync -a --checksum --delete --exclude install-on-frame.sh "$src/" "$app/"
 chmod +x "$app/launch.sh"
 desktop="$HOME/.local/share/applications/vr-port-manager.desktop"
 cat >"$desktop" <<D

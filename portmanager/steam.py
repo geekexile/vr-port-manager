@@ -97,10 +97,15 @@ def game_url(appid):
     return f"steam://rungameid/{(appid << 32) | 0x02000000}"
 
 
+# The first podman command after a boot leaves a helper (catatonit) running for good. Started from here it would belong
+# to this app's Steam session, and Steam would show the app as running long after it closed. systemd starts it instead.
+CONTAINERS = ["systemd-run", "--user", "--quiet", "--collect", "--pipe", "--wait", "podman", "ps", "--format", "{{.Names}}"]
+
+
 def running():
     """Ids of the ports whose container is up. Podman being absent or slow must never block Play."""
     try:
-        p = subprocess.run(["podman", "ps", "--format", "{{.Names}}"], capture_output=True, text=True, timeout=4)
+        p = subprocess.run(CONTAINERS, capture_output=True, text=True, timeout=4)
     except (OSError, subprocess.TimeoutExpired):
         return set()
     return {int(n.rsplit("-", 1)[1]) for n in p.stdout.split() if re.fullmatch(r"lepton-steamlaunch-\d+", n)}
