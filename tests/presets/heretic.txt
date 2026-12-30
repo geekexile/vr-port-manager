@@ -1,0 +1,1 @@
+qzdoom --supersampling 0.9 --msaa 1 -iwad wads/HERETIC.WAD -file mods/heretic_ds.pk3 mods/heretic_gz.pk3 mods/HereticVRWeapons.pk3 mods/laser-sight-0.5.5-vr.pk3 mods/Ultimate-Cheat-Menu.zip +logfile questzdoom.log

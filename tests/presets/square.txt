@@ -1,0 +1,1 @@
+qzdoom --supersampling 0.9 --msaa 1 -iwad wads/square1.pk3 -file mods/laser-sight-0.5.5-vr.pk3 mods/Ultimate-Cheat-Menu.zip +logfile questzdoom.log

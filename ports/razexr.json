@@ -1,0 +1,710 @@
+{
+ "id": "razexr",
+ "title": "RazeXR",
+ "package": "com.drbeef.razexr",
+ "folder": "RazeXR",
+ "style": "raze",
+ "program": "raze",
+ "art": "sprites",
+ "groups": [
+  {
+   "id": "games",
+   "title": "Games"
+  },
+  {
+   "id": "addons",
+   "title": "Add-ons"
+  }
+ ],
+ "settings": [
+  "supersampling"
+ ],
+ "defaults": {
+  "supersampling": 1.0,
+  "msaa": 1
+ },
+ "games": [
+  {
+   "id": "duke",
+   "title": "Duke Nukem 3D",
+   "group": "games",
+   "files": [
+    "raze/duke/DUKE3D.GRP"
+   ],
+   "args": [
+    "-gamegrp",
+    "path:raze/duke/DUKE3D.GRP"
+   ],
+   "art": "dukenukem3d.jpg",
+   "note": "",
+   "shareware": {
+    "file": "raze/duke/DUKE3D.GRP",
+    "size": 11035779,
+    "note": "This is the shareware version that comes with RazeXR, so only the first episode works. Replace DUKE3D.GRP with yours for the rest."
+   }
+  },
+  {
+   "id": "shadowwarrior",
+   "title": "Shadow Warrior",
+   "group": "games",
+   "files": [
+    "raze/shadowwarrior/SW.GRP"
+   ],
+   "args": [
+    "-gamegrp",
+    "path:raze/shadowwarrior/SW.GRP"
+   ],
+   "art": "shadowwarrior.jpg",
+   "note": ""
+  },
+  {
+   "id": "blood",
+   "title": "Blood",
+   "group": "games",
+   "files": [
+    "raze/blood/BLOOD.RFF",
+    "raze/blood/BLOOD.INI",
+    "raze/blood/GUI.RFF",
+    "raze/blood/SOUNDS.RFF",
+    "raze/blood/SURFACE.DAT",
+    "raze/blood/TILES000.ART",
+    "raze/blood/TILES017.ART",
+    "raze/blood/VOXEL.DAT"
+   ],
+   "args": [
+    "-gamegrp",
+    "path:raze/blood/BLOOD.RFF"
+   ],
+   "art": "blood.jpg",
+   "note": ""
+  },
+  {
+   "id": "exhumed",
+   "title": "Exhumed (Powerslave)",
+   "group": "games",
+   "files": [
+    "raze/exhumed/STUFF.DAT",
+    "raze/exhumed/BOOK.MOV"
+   ],
+   "args": [
+    "-gamegrp",
+    "path:raze/exhumed/STUFF.DAT"
+   ],
+   "art": "exhumed.jpg",
+   "note": "Needs the classic version, not the remaster."
+  },
+  {
+   "id": "redneck",
+   "title": "Redneck Rampage",
+   "group": "games",
+   "files": [
+    "raze/rampage/REDNECK.GRP"
+   ],
+   "args": [
+    "-gamegrp",
+    "path:raze/rampage/REDNECK.GRP"
+   ],
+   "art": "redneckrampage.jpg",
+   "note": ""
+  },
+  {
+   "id": "ridesagain",
+   "title": "Redneck Rampage Rides Again",
+   "group": "games",
+   "files": [
+    "raze/ridesagain/REDNECK.GRP"
+   ],
+   "args": [
+    "-gamegrp",
+    "path:raze/ridesagain/REDNECK.GRP"
+   ],
+   "art": "redneckrides.jpg",
+   "note": ""
+  },
+  {
+   "id": "nam",
+   "title": "NAM",
+   "group": "games",
+   "files": [
+    "raze/nam/NAM.GRP",
+    "raze/nam/GAME.CON"
+   ],
+   "args": [
+    "-gamegrp",
+    "path:raze/nam/NAM.GRP"
+   ],
+   "art": "nam.jpg",
+   "note": ""
+  },
+  {
+   "id": "ww2gi",
+   "title": "World War II GI",
+   "group": "games",
+   "files": [
+    "raze/ww2gi/WW2GI.GRP"
+   ],
+   "args": [
+    "-gamegrp",
+    "path:raze/ww2gi/WW2GI.GRP"
+   ],
+   "art": "ww2gi.jpg",
+   "note": ""
+  },
+  {
+   "id": "dukedc",
+   "title": "Duke It Out in D.C.",
+   "group": "addons",
+   "files": [
+    "raze/duke/DUKE3D.GRP",
+    "raze/duke/DUKEDC.GRP"
+   ],
+   "args": [
+    "-secondary_path",
+    "raze/duke",
+    "-gamegrp",
+    "name:raze/duke/DUKEDC.GRP"
+   ],
+   "art": "dukedc.jpg",
+   "note": "Needs the Atomic Edition of Duke Nukem 3D.",
+   "base": {
+    "file": "raze/duke/DUKE3D.GRP",
+    "crc": 4248686577,
+    "text": "This add-on needs the Atomic Edition of Duke Nukem 3D, and you have another version."
+   }
+  },
+  {
+   "id": "vacation",
+   "title": "Duke Caribbean: Life's a Beach",
+   "group": "addons",
+   "files": [
+    "raze/duke/DUKE3D.GRP",
+    "raze/duke/VACATION.GRP"
+   ],
+   "args": [
+    "-secondary_path",
+    "raze/duke",
+    "-gamegrp",
+    "name:raze/duke/VACATION.GRP"
+   ],
+   "art": "dukebeach.jpg",
+   "note": "Needs the Atomic Edition of Duke Nukem 3D.",
+   "base": {
+    "file": "raze/duke/DUKE3D.GRP",
+    "crc": 4248686577,
+    "text": "This add-on needs the Atomic Edition of Duke Nukem 3D, and you have another version."
+   }
+  },
+  {
+   "id": "nwinter",
+   "title": "Duke: Nuclear Winter",
+   "group": "addons",
+   "files": [
+    "raze/duke/DUKE3D.GRP",
+    "raze/duke/NWINTER.GRP"
+   ],
+   "args": [
+    "-secondary_path",
+    "raze/duke",
+    "-gamegrp",
+    "name:raze/duke/NWINTER.GRP"
+   ],
+   "art": "dukewinter.jpg",
+   "note": "Needs the Atomic Edition of Duke Nukem 3D.",
+   "base": {
+    "file": "raze/duke/DUKE3D.GRP",
+    "crc": 4248686577,
+    "text": "This add-on needs the Atomic Edition of Duke Nukem 3D, and you have another version."
+   }
+  },
+  {
+   "id": "wanton",
+   "title": "Wanton Destruction",
+   "group": "addons",
+   "files": [
+    "raze/shadowwarrior/SW.GRP",
+    "raze/shadowwarrior/WT.GRP"
+   ],
+   "args": [
+    "-secondary_path",
+    "raze/shadowwarrior",
+    "-gamegrp",
+    "name:raze/shadowwarrior/WT.GRP"
+   ],
+   "art": "wanton.jpg",
+   "note": "",
+   "base": {
+    "file": "raze/shadowwarrior/SW.GRP",
+    "crc": 1967468959,
+    "text": "This add-on needs the full US version of Shadow Warrior (1.2), and you have another version."
+   }
+  },
+  {
+   "id": "twindragon",
+   "title": "Twin Dragon",
+   "group": "addons",
+   "files": [
+    "raze/shadowwarrior/SW.GRP",
+    "raze/shadowwarrior/TD.GRP|raze/shadowwarrior/TWINDRAG.GRP"
+   ],
+   "args": [
+    "-secondary_path",
+    "raze/shadowwarrior",
+    "-gamegrp",
+    "name:raze/shadowwarrior/TD.GRP|raze/shadowwarrior/TWINDRAG.GRP"
+   ],
+   "art": "twindragon.jpg",
+   "note": "",
+   "base": {
+    "file": "raze/shadowwarrior/SW.GRP",
+    "crc": 1967468959,
+    "text": "This add-on needs the full US version of Shadow Warrior (1.2), and you have another version."
+   }
+  },
+  {
+   "id": "cryptic",
+   "title": "Blood: Cryptic Passage",
+   "group": "addons",
+   "files": [
+    "raze/blood/BLOOD.RFF",
+    "raze/blood/CRYPTIC.ZIP|raze/blood/CRYPTIC.INI|raze/blood/addons/Cryptic Passage/CRYPTIC.INI|raze/blood/cryptic/CRYPTIC.INI"
+   ],
+   "args": [
+    "-secondary_path",
+    "raze/blood",
+    "-cryptic"
+   ],
+   "art": "bloodcryptic.jpg",
+   "note": "",
+   "base": {
+    "file": "raze/blood/BLOOD.RFF",
+    "crc": 2835208836,
+    "text": "This add-on needs One Unit Whole Blood, and you have another version."
+   }
+  },
+  {
+   "id": "route66",
+   "title": "Suckin' Grits on Route 66",
+   "group": "addons",
+   "files": [
+    "raze/rampage/REDNECK.GRP",
+    "raze/rampage/GAME66.CON"
+   ],
+   "args": [
+    "-secondary_path",
+    "raze/rampage",
+    "-route66"
+   ],
+   "art": "redneck66.jpg",
+   "note": "",
+   "base": {
+    "file": "raze/rampage/REDNECK.GRP",
+    "crc": 433699961,
+    "text": "This add-on needs the full version of Redneck Rampage, and you have another version."
+   }
+  },
+  {
+   "id": "platoon",
+   "title": "Platoon Leader",
+   "group": "addons",
+   "files": [
+    "raze/ww2gi/WW2GI.GRP",
+    "raze/ww2gi/PLATOONL.DAT"
+   ],
+   "args": [
+    "-secondary_path",
+    "raze/ww2gi",
+    "-gamegrp",
+    "name:raze/ww2gi/PLATOONL.DAT"
+   ],
+   "art": "platoon.jpg",
+   "note": "",
+   "base": {
+    "file": "raze/ww2gi/WW2GI.GRP",
+    "crc": 2424013503,
+    "text": "This add-on needs the full version of World War II GI, and you have another version."
+   }
+  }
+ ],
+ "folders": [
+  "raze/duke",
+  "raze/shadowwarrior",
+  "raze/blood",
+  "raze/rampage",
+  "raze/ridesagain",
+  "raze/exhumed",
+  "raze/nam",
+  "raze/ww2gi"
+ ],
+ "imports": [
+  {
+   "main": "DUKE3D.GRP",
+   "to": "raze/duke",
+   "title": "Duke Nukem 3D"
+  },
+  {
+   "main": "DUKEDC.GRP",
+   "to": "raze/duke",
+   "title": "Duke It Out in D.C."
+  },
+  {
+   "main": "VACATION.GRP",
+   "to": "raze/duke",
+   "title": "Duke Caribbean: Life's a Beach"
+  },
+  {
+   "main": "NWINTER.GRP",
+   "to": "raze/duke",
+   "title": "Duke: Nuclear Winter"
+  },
+  {
+   "main": "WT.GRP",
+   "to": "raze/shadowwarrior",
+   "title": "Wanton Destruction"
+  },
+  {
+   "main": "TD.GRP",
+   "to": "raze/shadowwarrior",
+   "title": "Twin Dragon"
+  },
+  {
+   "main": "TWINDRAG.GRP",
+   "to": "raze/shadowwarrior",
+   "title": "Twin Dragon"
+  },
+  {
+   "main": "SW.GRP",
+   "to": "raze/shadowwarrior",
+   "title": "Shadow Warrior",
+   "bring": [
+    "music/*",
+    "*.ogg"
+   ],
+   "alone": true
+  },
+  {
+   "main": "BLOOD.RFF",
+   "to": "raze/blood",
+   "title": "Blood",
+   "bring": [
+    "*.rff",
+    "*.ini",
+    "*.art",
+    "*.dat",
+    "*.ar_",
+    "*.map",
+    "*.smk",
+    "*.wav",
+    "*.dem",
+    "movie/*",
+    "music/*",
+    "*.ogg"
+   ]
+  },
+  {
+   "main": "CRYPTIC.INI",
+   "to": "raze/blood/cryptic",
+   "title": "Blood: Cryptic Passage",
+   "bring": [
+    "*.map",
+    "*.art",
+    "*.ar_",
+    "*.dat",
+    "*.rff",
+    "*.smk",
+    "*.wav",
+    "*.dem",
+    "music/*",
+    "*.ogg"
+   ],
+   "upper": true,
+   "unless": [
+    "BLOOD.RFF"
+   ],
+   "with": "CPART07.AR_"
+  },
+  {
+   "main": "CRYPTIC.INI",
+   "to": "raze/blood/addons/Cryptic Passage",
+   "title": "Blood: Cryptic Passage",
+   "bring": [
+    "*.map",
+    "*.art",
+    "*.dat",
+    "*.rff",
+    "*.smk",
+    "*.wav",
+    "*.dem",
+    "music/*",
+    "*.ogg"
+   ],
+   "upper": true,
+   "unless": [
+    "BLOOD.RFF"
+   ]
+  },
+  {
+   "main": "REDNECK.GRP",
+   "to": "raze/rampage",
+   "title": "Redneck Rampage",
+   "size": 141174222,
+   "bring": [
+    "music/*",
+    "*.ogg"
+   ]
+  },
+  {
+   "main": "REDNECK.GRP",
+   "to": "raze/ridesagain",
+   "title": "Redneck Rampage Rides Again",
+   "size": 191798609,
+   "bring": [
+    "music/*",
+    "*.ogg"
+   ]
+  },
+  {
+   "main": "GAME66.CON",
+   "to": "raze/rampage",
+   "title": "Suckin' Grits on Route 66",
+   "upper": true,
+   "bring": [
+    "*.con",
+    "*66.art",
+    "*.voc",
+    "*.anm",
+    "*.map",
+    "route66/*"
+   ]
+  },
+  {
+   "main": "STUFF.DAT",
+   "to": "raze/exhumed",
+   "title": "Exhumed (Powerslave)",
+   "bring": [
+    "book.mov",
+    "music/*",
+    "*.ogg"
+   ]
+  },
+  {
+   "main": "NAM.GRP",
+   "to": "raze/nam",
+   "title": "NAM",
+   "bring": [
+    "*.con"
+   ]
+  },
+  {
+   "main": "WW2GI.GRP",
+   "to": "raze/ww2gi",
+   "title": "World War II GI"
+  },
+  {
+   "main": "PLATOONL.DAT",
+   "to": "raze/ww2gi",
+   "title": "Platoon Leader"
+  }
+ ],
+ "editions": [
+  [
+   2112419,
+   "Duke Nukem's Penthouse Paradise"
+  ],
+  [
+   3186656,
+   "Duke!ZONE II"
+  ],
+  [
+   4247491,
+   "Duke Nukem's Penthouse Paradise"
+  ],
+  [
+   6235578,
+   "Shadow Warrior: Twin Dragon"
+  ],
+  [
+   6236287,
+   "Shadow Warrior: Twin Dragon"
+  ],
+  [
+   7926624,
+   "Duke it out in D.C. (1.3D)"
+  ],
+  [
+   8200353,
+   "Blood: 1.0"
+  ],
+  [
+   8225517,
+   "Duke it out in D.C."
+  ],
+  [
+   8231173,
+   "Blood: 1.1"
+  ],
+  [
+   8410183,
+   "Duke it out in D.C."
+  ],
+  [
+   8410187,
+   "Duke it out in D.C."
+  ],
+  [
+   9562689,
+   "Shadow Warrior: Wanton Destruction (ProAsm)"
+  ],
+  [
+   9570681,
+   "Blood: One Unit Whole Blood"
+  ],
+  [
+   9690241,
+   "Duke Nukem 3D Shareware 0.99"
+  ],
+  [
+   9753361,
+   "Blood: Cryptic Passage"
+  ],
+  [
+   10429258,
+   "Duke Nukem 3D Shareware 1.0"
+  ],
+  [
+   10442980,
+   "Duke Nukem 3D Shareware 1.1"
+  ],
+  [
+   10444391,
+   "Duke Nukem 3D Mac Demo"
+  ],
+  [
+   10628573,
+   "Duke Nukem 3D MacUser Demo"
+  ],
+  [
+   10965909,
+   "Duke: Nuclear Winter Demo"
+  ],
+  [
+   11035779,
+   "Duke Nukem 3D Shareware 1.3D"
+  ],
+  [
+   12499012,
+   "Shadow Warrior: Twin Dragon"
+  ],
+  [
+   16169365,
+   "Duke: Nuclear Winter"
+  ],
+  [
+   22201375,
+   "Duke Caribbean: Life's a Beach"
+  ],
+  [
+   22213819,
+   "Duke Caribbean: Life's a Beach"
+  ],
+  [
+   22397273,
+   "Duke Caribbean: Life's a Beach"
+  ],
+  [
+   22521880,
+   "Duke Caribbean: Life's a Beach"
+  ],
+  [
+   22551333,
+   "Duke Caribbean: Life's a Beach"
+  ],
+  [
+   23559381,
+   "Duke Caribbean: Life's a Beach (1.3)"
+  ],
+  [
+   25702245,
+   "Shadow Warrior Shareware 1.0"
+  ],
+  [
+   25833456,
+   "Shadow Warrior Shareware 1.1"
+  ],
+  [
+   26056769,
+   "Shadow Warrior Shareware 1.2"
+  ],
+  [
+   26135388,
+   "Duke!ZONE II (1.3D)"
+  ],
+  [
+   26385383,
+   "Duke Nukem 3D (South Korean Censored)"
+  ],
+  [
+   26524524,
+   "Duke Nukem 3D"
+  ],
+  [
+   27020745,
+   "Powerslave"
+  ],
+  [
+   27108170,
+   "Exhumed"
+  ],
+  [
+   37852572,
+   "Platoon Leader"
+  ],
+  [
+   43448927,
+   "NAM"
+  ],
+  [
+   44100411,
+   "Duke!ZONE II"
+  ],
+  [
+   44348015,
+   "Duke Nukem 3D: Plutonium Pak"
+  ],
+  [
+   44356548,
+   "Duke Nukem 3D: Atomic Edition"
+  ],
+  [
+   44365728,
+   "NAPALM"
+  ],
+  [
+   44486702,
+   "Duke Nukem 3D: Atomic Edition (WT)"
+  ],
+  [
+   47536148,
+   "Shadow Warrior"
+  ],
+  [
+   47537951,
+   "Shadow Warrior (Censored)"
+  ],
+  [
+   48698128,
+   "Shadow Warrior: Wanton Destruction"
+  ],
+  [
+   77939508,
+   "WWII GI"
+  ],
+  [
+   141174222,
+   "Redneck Rampage"
+  ],
+  [
+   191798609,
+   "Redneck Rampage Rides Again"
+  ]
+ ]
+}

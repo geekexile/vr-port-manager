@@ -1,0 +1,886 @@
+{
+ "id": "questzdoom",
+ "title": "QuestZDoom",
+ "package": "com.drbeef.questzdoom",
+ "folder": "QuestZDoom",
+ "style": "doom",
+ "program": "qzdoom",
+ "scan": [
+  "wads",
+  "mods"
+ ],
+ "art": "launcher_sprites",
+ "tail": [
+  "+logfile",
+  "questzdoom.log"
+ ],
+ "groups": [
+  {
+   "id": "games",
+   "title": "Games"
+  },
+  {
+   "id": "maps",
+   "title": "Map packs"
+  },
+  {
+   "id": "conversions",
+   "title": "Total conversions"
+  },
+  {
+   "id": "found",
+   "title": "Found on this Frame"
+  }
+ ],
+ "defaults": {
+  "supersampling": 0.9,
+  "msaa": 1
+ },
+ "default_tools": [
+  "mods/laser-sight-0.5.5-vr.pk3",
+  "mods/Ultimate-Cheat-Menu.zip"
+ ],
+ "leftovers": [
+  "mods/BR_VR_BD64_Quest.zip"
+ ],
+ "mods": [
+  {
+   "file": "mods/sm4BBgorev3.pk3",
+   "title": "Bolognese gore",
+   "kind": "Gameplay",
+   "for": [
+    "doom"
+   ]
+  },
+  {
+   "file": "mods/bd21monstersonlyfix.pk3",
+   "title": "Brutal Doom monsters",
+   "kind": "Gameplay",
+   "for": [
+    "doom"
+   ]
+  },
+  {
+   "file": "mods/SlomoBulletTime_Ultimate_R3.1c.pk3",
+   "title": "Bullet time",
+   "kind": "Gameplay",
+   "for": [
+    "any"
+   ]
+  },
+  {
+   "file": "mods/ISABELLE.pk3",
+   "title": "Isabelle companion",
+   "kind": "Gameplay",
+   "for": [
+    "any"
+   ]
+  },
+  {
+   "file": "mods/heretic_ds.pk3",
+   "title": "Heretic texture pack (ds)",
+   "kind": "Looks",
+   "for": [
+    "heretic"
+   ]
+  },
+  {
+   "file": "mods/heretic_gz.pk3",
+   "title": "Heretic texture pack (gz)",
+   "kind": "Looks",
+   "for": [
+    "heretic"
+   ]
+  },
+  {
+   "file": "mods/hexen_gz_v4.pk3",
+   "title": "Hexen neural textures",
+   "kind": "Looks",
+   "for": [
+    "hexen"
+   ]
+  },
+  {
+   "file": "mods/wolfTex.pk3",
+   "title": "Wolfenstein HD textures",
+   "kind": "Looks",
+   "for": [
+    "brutalwolf"
+   ]
+  },
+  {
+   "file": "mods/Classic_3DModels.pk3",
+   "title": "3D items",
+   "kind": "Looks",
+   "for": [
+    "doom"
+   ]
+  },
+  {
+   "file": "mods/Classic_3DMonsters.pk3",
+   "title": "3D monsters",
+   "kind": "Looks",
+   "for": [
+    "doom"
+   ]
+  },
+  {
+   "file": "mods/cheello_voxels_v2_1_lzd.pk3",
+   "title": "Voxel Doom",
+   "kind": "Looks",
+   "for": [
+    "doom"
+   ]
+  },
+  {
+   "file": "mods/WeaponsForVR.pk3",
+   "title": "Voxel VR weapons",
+   "kind": "VR weapons",
+   "for": [
+    "doom"
+   ],
+   "only_one": "doom weapons"
+  },
+  {
+   "file": "mods/HDVRweapons_Quest_Plus_v1.0.pk3",
+   "title": "3D VR weapons",
+   "kind": "VR weapons",
+   "for": [
+    "doom"
+   ],
+   "only_one": "doom weapons"
+  },
+  {
+   "file": "mods/Classic_Weapons.pk3",
+   "title": "Classic VR weapons",
+   "kind": "VR weapons",
+   "for": [
+    "doom"
+   ],
+   "only_one": "doom weapons"
+  },
+  {
+   "file": "mods/HereticVRWeapons.pk3",
+   "title": "Heretic VR weapons",
+   "kind": "VR weapons",
+   "for": [
+    "heretic"
+   ]
+  },
+  {
+   "file": "mods/HacX.zip",
+   "title": "HacX VR weapons",
+   "kind": "VR weapons",
+   "for": [
+    "hacx"
+   ]
+  },
+  {
+   "file": "mods/BR_TactiCool_Replacer.zip",
+   "title": "Tacticool holosight",
+   "kind": "VR weapons",
+   "for": [
+    "brutal"
+   ]
+  },
+  {
+   "file": "mods/laser-sight-0.5.5-vr.pk3",
+   "title": "Laser sight",
+   "kind": "Tools",
+   "for": [
+    "any"
+   ]
+  },
+  {
+   "file": "mods/Ultimate-Cheat-Menu.zip",
+   "title": "Cheat menu",
+   "kind": "Tools",
+   "for": [
+    "any"
+   ]
+  }
+ ],
+ "games": [
+  {
+   "id": "doom",
+   "title": "The Ultimate Doom",
+   "group": "games",
+   "family": "doom",
+   "iwad": "wads/DOOM.WAD",
+   "files": [],
+   "mods": [
+    "mods/sm4BBgorev3.pk3",
+    "mods/Classic_3DModels.pk3",
+    "mods/Classic_3DMonsters.pk3",
+    "mods/cheello_voxels_v2_1_lzd.pk3",
+    "mods/WeaponsForVR.pk3",
+    "mods/laser-sight-0.5.5-vr.pk3",
+    "mods/Ultimate-Cheat-Menu.zip"
+   ],
+   "art": "Doom1.jpg",
+   "note": ""
+  },
+  {
+   "id": "doom2",
+   "title": "Doom II",
+   "group": "games",
+   "family": "doom",
+   "iwad": "wads/DOOM2.WAD",
+   "files": [],
+   "mods": [
+    "mods/sm4BBgorev3.pk3",
+    "mods/Classic_3DModels.pk3",
+    "mods/Classic_3DMonsters.pk3",
+    "mods/cheello_voxels_v2_1_lzd.pk3",
+    "mods/WeaponsForVR.pk3",
+    "mods/laser-sight-0.5.5-vr.pk3",
+    "mods/Ultimate-Cheat-Menu.zip"
+   ],
+   "art": "Doom2.jpg",
+   "note": ""
+  },
+  {
+   "id": "tnt",
+   "title": "Final Doom: TNT Evilution",
+   "group": "games",
+   "family": "doom",
+   "iwad": "wads/TNT.WAD",
+   "files": [],
+   "mods": [
+    "mods/sm4BBgorev3.pk3",
+    "mods/Classic_3DModels.pk3",
+    "mods/Classic_3DMonsters.pk3",
+    "mods/cheello_voxels_v2_1_lzd.pk3",
+    "mods/WeaponsForVR.pk3",
+    "mods/laser-sight-0.5.5-vr.pk3",
+    "mods/Ultimate-Cheat-Menu.zip"
+   ],
+   "art": "EVILUTION.jpg",
+   "note": ""
+  },
+  {
+   "id": "plutonia",
+   "title": "Final Doom: Plutonia",
+   "group": "games",
+   "family": "doom",
+   "iwad": "wads/PLUTONIA.WAD",
+   "files": [],
+   "mods": [
+    "mods/sm4BBgorev3.pk3",
+    "mods/Classic_3DModels.pk3",
+    "mods/Classic_3DMonsters.pk3",
+    "mods/cheello_voxels_v2_1_lzd.pk3",
+    "mods/WeaponsForVR.pk3",
+    "mods/laser-sight-0.5.5-vr.pk3",
+    "mods/Ultimate-Cheat-Menu.zip"
+   ],
+   "art": "Plutonia.jpg",
+   "note": ""
+  },
+  {
+   "id": "sigil",
+   "title": "Sigil",
+   "group": "games",
+   "family": "doom",
+   "iwad": "wads/DOOM.WAD",
+   "files": [
+    "mods/SIGIL_v1_21.wad"
+   ],
+   "mods": [
+    "mods/sm4BBgorev3.pk3",
+    "mods/Classic_3DModels.pk3",
+    "mods/Classic_3DMonsters.pk3",
+    "mods/cheello_voxels_v2_1_lzd.pk3",
+    "mods/WeaponsForVR.pk3",
+    "mods/laser-sight-0.5.5-vr.pk3",
+    "mods/Ultimate-Cheat-Menu.zip"
+   ],
+   "art": "SIGIL.jpg",
+   "note": ""
+  },
+  {
+   "id": "sigil2",
+   "title": "Sigil II",
+   "group": "games",
+   "family": "doom",
+   "iwad": "wads/DOOM.WAD",
+   "files": [
+    "mods/SIGIL_II_V1_0.WAD"
+   ],
+   "mods": [
+    "mods/sm4BBgorev3.pk3",
+    "mods/Classic_3DModels.pk3",
+    "mods/Classic_3DMonsters.pk3",
+    "mods/cheello_voxels_v2_1_lzd.pk3",
+    "mods/WeaponsForVR.pk3",
+    "mods/laser-sight-0.5.5-vr.pk3",
+    "mods/Ultimate-Cheat-Menu.zip"
+   ],
+   "art": "SIGIL2.jpg",
+   "note": ""
+  },
+  {
+   "id": "freedoom1",
+   "title": "Freedoom: Phase 1",
+   "group": "games",
+   "family": "doom",
+   "iwad": "wads/freedoom1.wad",
+   "files": [],
+   "mods": [
+    "mods/sm4BBgorev3.pk3",
+    "mods/Classic_3DModels.pk3",
+    "mods/Classic_3DMonsters.pk3",
+    "mods/cheello_voxels_v2_1_lzd.pk3",
+    "mods/WeaponsForVR.pk3",
+    "mods/laser-sight-0.5.5-vr.pk3",
+    "mods/Ultimate-Cheat-Menu.zip"
+   ],
+   "art": "Freedoom1.jpg",
+   "note": ""
+  },
+  {
+   "id": "freedoom2",
+   "title": "Freedoom: Phase 2",
+   "group": "games",
+   "family": "doom",
+   "iwad": "wads/freedoom2.wad",
+   "files": [],
+   "mods": [
+    "mods/sm4BBgorev3.pk3",
+    "mods/Classic_3DModels.pk3",
+    "mods/Classic_3DMonsters.pk3",
+    "mods/cheello_voxels_v2_1_lzd.pk3",
+    "mods/WeaponsForVR.pk3",
+    "mods/laser-sight-0.5.5-vr.pk3",
+    "mods/Ultimate-Cheat-Menu.zip"
+   ],
+   "art": "Freedoom2.jpg",
+   "note": ""
+  },
+  {
+   "id": "heretic",
+   "title": "Heretic",
+   "group": "games",
+   "family": "heretic",
+   "iwad": "wads/HERETIC.WAD",
+   "files": [],
+   "mods": [
+    "mods/heretic_ds.pk3",
+    "mods/heretic_gz.pk3",
+    "mods/HereticVRWeapons.pk3",
+    "mods/laser-sight-0.5.5-vr.pk3",
+    "mods/Ultimate-Cheat-Menu.zip"
+   ],
+   "art": "Heretic.jpg",
+   "note": ""
+  },
+  {
+   "id": "hexen",
+   "title": "Hexen",
+   "group": "games",
+   "family": "hexen",
+   "iwad": "wads/HEXEN.WAD",
+   "files": [],
+   "mods": [
+    "mods/hexen_gz_v4.pk3",
+    "mods/laser-sight-0.5.5-vr.pk3",
+    "mods/Ultimate-Cheat-Menu.zip"
+   ],
+   "art": "Hexen.jpg",
+   "note": ""
+  },
+  {
+   "id": "strife",
+   "title": "Strife",
+   "group": "games",
+   "family": "strife",
+   "iwad": "wads/STRIFE1.WAD",
+   "files": [
+    "wads/VOICES.WAD"
+   ],
+   "mods": [
+    "mods/laser-sight-0.5.5-vr.pk3",
+    "mods/Ultimate-Cheat-Menu.zip"
+   ],
+   "art": "Strife.jpg",
+   "note": ""
+  },
+  {
+   "id": "chex3",
+   "title": "Chex Quest 3",
+   "group": "games",
+   "family": "other",
+   "iwad": "wads/chex3.wad",
+   "files": [],
+   "mods": [
+    "mods/laser-sight-0.5.5-vr.pk3",
+    "mods/Ultimate-Cheat-Menu.zip"
+   ],
+   "art": "ChexQuest.jpg",
+   "note": ""
+  },
+  {
+   "id": "hacx",
+   "title": "Hacx",
+   "group": "games",
+   "family": "hacx",
+   "iwad": "wads/HACX.WAD",
+   "files": [],
+   "mods": [
+    "mods/HacX.zip",
+    "mods/laser-sight-0.5.5-vr.pk3",
+    "mods/Ultimate-Cheat-Menu.zip"
+   ],
+   "art": "HacX.jpg",
+   "note": ""
+  },
+  {
+   "id": "square",
+   "title": "The Adventures of Square",
+   "group": "games",
+   "family": "other",
+   "iwad": "wads/square1.pk3",
+   "files": [],
+   "mods": [
+    "mods/laser-sight-0.5.5-vr.pk3",
+    "mods/Ultimate-Cheat-Menu.zip"
+   ],
+   "art": "AdventuresOfSquare.jpg",
+   "note": ""
+  },
+  {
+   "id": "av",
+   "title": "Alien Vendetta",
+   "group": "maps",
+   "family": "doom",
+   "iwad": "wads/DOOM2.WAD",
+   "files": [
+    "mods/AV.WAD"
+   ],
+   "mods": [
+    "mods/sm4BBgorev3.pk3",
+    "mods/Classic_3DModels.pk3",
+    "mods/Classic_3DMonsters.pk3",
+    "mods/cheello_voxels_v2_1_lzd.pk3",
+    "mods/WeaponsForVR.pk3",
+    "mods/laser-sight-0.5.5-vr.pk3",
+    "mods/Ultimate-Cheat-Menu.zip"
+   ],
+   "art": "AlienVendetta.jpg",
+   "note": ""
+  },
+  {
+   "id": "scythe2",
+   "title": "Scythe 2",
+   "group": "maps",
+   "family": "doom",
+   "iwad": "wads/DOOM2.WAD",
+   "files": [
+    "mods/scythe2.wad"
+   ],
+   "mods": [
+    "mods/sm4BBgorev3.pk3",
+    "mods/Classic_3DModels.pk3",
+    "mods/Classic_3DMonsters.pk3",
+    "mods/cheello_voxels_v2_1_lzd.pk3",
+    "mods/WeaponsForVR.pk3",
+    "mods/laser-sight-0.5.5-vr.pk3",
+    "mods/Ultimate-Cheat-Menu.zip"
+   ],
+   "art": "Scythe2.jpg",
+   "note": ""
+  },
+  {
+   "id": "btsx1",
+   "title": "Back to Saturn X, Episode 1",
+   "group": "maps",
+   "family": "doom",
+   "iwad": "wads/DOOM2.WAD",
+   "files": [
+    "mods/btsx_e1a.wad",
+    "mods/btsx_e1b.wad"
+   ],
+   "mods": [
+    "mods/sm4BBgorev3.pk3",
+    "mods/Classic_3DModels.pk3",
+    "mods/Classic_3DMonsters.pk3",
+    "mods/cheello_voxels_v2_1_lzd.pk3",
+    "mods/WeaponsForVR.pk3",
+    "mods/laser-sight-0.5.5-vr.pk3",
+    "mods/Ultimate-Cheat-Menu.zip"
+   ],
+   "art": "BackToSaturnX1Part1.jpg",
+   "note": ""
+  },
+  {
+   "id": "d2twid",
+   "title": "Doom 2 the Way id Did",
+   "group": "maps",
+   "family": "doom",
+   "iwad": "wads/DOOM2.WAD",
+   "files": [
+    "mods/D2TWID.wad"
+   ],
+   "mods": [
+    "mods/sm4BBgorev3.pk3",
+    "mods/Classic_3DModels.pk3",
+    "mods/Classic_3DMonsters.pk3",
+    "mods/cheello_voxels_v2_1_lzd.pk3",
+    "mods/WeaponsForVR.pk3",
+    "mods/laser-sight-0.5.5-vr.pk3",
+    "mods/Ultimate-Cheat-Menu.zip"
+   ],
+   "art": "TheWayIDDid2.jpg",
+   "note": ""
+  },
+  {
+   "id": "uacultra",
+   "title": "UAC Ultra",
+   "group": "maps",
+   "family": "doom",
+   "iwad": "wads/DOOM2.WAD",
+   "files": [
+    "mods/uacultra.wad"
+   ],
+   "mods": [
+    "mods/sm4BBgorev3.pk3",
+    "mods/Classic_3DModels.pk3",
+    "mods/Classic_3DMonsters.pk3",
+    "mods/cheello_voxels_v2_1_lzd.pk3",
+    "mods/WeaponsForVR.pk3",
+    "mods/laser-sight-0.5.5-vr.pk3",
+    "mods/Ultimate-Cheat-Menu.zip"
+   ],
+   "art": "UACUltra.jpg",
+   "note": ""
+  },
+  {
+   "id": "mapsofchaos",
+   "title": "Maps of Chaos",
+   "group": "maps",
+   "family": "doom",
+   "iwad": "wads/DOOM2.WAD",
+   "files": [
+    "mods/mapsofchaos.wad"
+   ],
+   "mods": [
+    "mods/sm4BBgorev3.pk3",
+    "mods/Classic_3DModels.pk3",
+    "mods/Classic_3DMonsters.pk3",
+    "mods/cheello_voxels_v2_1_lzd.pk3",
+    "mods/WeaponsForVR.pk3",
+    "mods/laser-sight-0.5.5-vr.pk3",
+    "mods/Ultimate-Cheat-Menu.zip"
+   ],
+   "art": "MapsOfChaos.jpg",
+   "note": ""
+  },
+  {
+   "id": "hellonearth",
+   "title": "Hell on Earth Starter Pack",
+   "group": "maps",
+   "family": "doom",
+   "iwad": "wads/DOOM2.WAD",
+   "files": [
+    "mods/hellonearthstarterpack.wad"
+   ],
+   "mods": [
+    "mods/sm4BBgorev3.pk3",
+    "mods/Classic_3DModels.pk3",
+    "mods/Classic_3DMonsters.pk3",
+    "mods/cheello_voxels_v2_1_lzd.pk3",
+    "mods/WeaponsForVR.pk3",
+    "mods/laser-sight-0.5.5-vr.pk3",
+    "mods/Ultimate-Cheat-Menu.zip"
+   ],
+   "art": "HellOnEarthStarterPack.jpg",
+   "note": ""
+  },
+  {
+   "id": "dtwid",
+   "title": "Doom the Way id Did",
+   "group": "maps",
+   "family": "doom",
+   "iwad": "wads/DOOM.WAD",
+   "files": [
+    "mods/DTWID.wad"
+   ],
+   "mods": [
+    "mods/sm4BBgorev3.pk3",
+    "mods/Classic_3DModels.pk3",
+    "mods/Classic_3DMonsters.pk3",
+    "mods/cheello_voxels_v2_1_lzd.pk3",
+    "mods/WeaponsForVR.pk3",
+    "mods/laser-sight-0.5.5-vr.pk3",
+    "mods/Ultimate-Cheat-Menu.zip"
+   ],
+   "art": "TheWayIDDid1.jpg",
+   "note": ""
+  },
+  {
+   "id": "brutal",
+   "title": "Brutal Doom (Doom II)",
+   "group": "conversions",
+   "family": "brutal",
+   "iwad": "wads/DOOM2.WAD",
+   "files": [
+    "mods/brutalv21.pk3",
+    "mods/BR_VR_Quest_RC2.zip"
+   ],
+   "mods": [
+    "mods/laser-sight-0.5.5-vr.pk3",
+    "mods/Ultimate-Cheat-Menu.zip"
+   ],
+   "art": "BrutalDoom.jpg",
+   "note": ""
+  },
+  {
+   "id": "meatgrinder",
+   "title": "Brutal Doom MeatGrinder",
+   "group": "conversions",
+   "family": "brutal",
+   "iwad": "wads/DOOM2.WAD",
+   "files": [
+    "mods/meatgrinderV2C.pk3",
+    "mods/BR_VR_MeatGrinder.zip"
+   ],
+   "mods": [
+    "mods/laser-sight-0.5.5-vr.pk3",
+    "mods/Ultimate-Cheat-Menu.zip"
+   ],
+   "art": "Meatgrinder.jpg",
+   "note": "Untested on this engine. If it fails, it may need Brutal Doom as well."
+  },
+  {
+   "id": "brutalwolf",
+   "title": "Brutal Wolfenstein",
+   "group": "conversions",
+   "family": "brutalwolf",
+   "iwad": "wads/DOOM2.WAD",
+   "files": [
+    "mods/ZMC-BWFinal.pk3",
+    "mods/VR_ZMC_BrutalWolf.zip"
+   ],
+   "mods": [
+    "mods/laser-sight-0.5.5-vr.pk3",
+    "mods/Ultimate-Cheat-Menu.zip"
+   ],
+   "art": "BrutalWolfenstein.jpg",
+   "note": ""
+  },
+  {
+   "id": "wolf3d",
+   "title": "Wolfenstein 3D",
+   "group": "conversions",
+   "family": "other",
+   "iwad": "wads/DOOM2.WAD",
+   "files": [
+    "mods/Wolf3D.pk7",
+    "mods/Wolf3D_Common.pk7",
+    "mods/Wolf3D_HighRes.pk7",
+    "mods/Wolf3D_Resources.pk3"
+   ],
+   "mods": [
+    "mods/laser-sight-0.5.5-vr.pk3",
+    "mods/Ultimate-Cheat-Menu.zip"
+   ],
+   "art": "Wolfenstein3D.jpg",
+   "note": ""
+  },
+  {
+   "id": "hocuspocus",
+   "title": "Hocus Pocus Doom",
+   "group": "conversions",
+   "family": "other",
+   "iwad": "wads/DOOM2.WAD",
+   "files": [
+    "mods/HOCUS.pk3"
+   ],
+   "mods": [
+    "mods/laser-sight-0.5.5-vr.pk3",
+    "mods/Ultimate-Cheat-Menu.zip"
+   ],
+   "art": "HocusDoom.jpg",
+   "note": ""
+  },
+  {
+   "id": "aliens",
+   "title": "Aliens Eradication",
+   "group": "conversions",
+   "family": "other",
+   "iwad": "wads/DOOM2.WAD",
+   "files": [
+    "mods/KKALIENTRILOGLYPAYLDEDRC1RELEASE.pk3",
+    "mods/ALIENSERADICATIONRC1RELEASE.wad"
+   ],
+   "mods": [
+    "mods/laser-sight-0.5.5-vr.pk3",
+    "mods/Ultimate-Cheat-Menu.zip"
+   ],
+   "art": "AliensEradication.jpg",
+   "note": "Other players also load a VR patch that you don't have."
+  },
+  {
+   "id": "d64retribution",
+   "title": "Doom 64 Retribution",
+   "group": "conversions",
+   "family": "other",
+   "iwad": "wads/DOOM2.WAD",
+   "files": [
+    "mods/D64RTR[v1.5].WAD",
+    "mods/D64Retribution.zip"
+   ],
+   "mods": [
+    "mods/laser-sight-0.5.5-vr.pk3",
+    "mods/Ultimate-Cheat-Menu.zip"
+   ],
+   "art": "Doom64Retribution.jpg",
+   "note": ""
+  },
+  {
+   "id": "legendofdoom",
+   "title": "Legend of Doom",
+   "group": "conversions",
+   "family": "other",
+   "iwad": "wads/DOOM2.WAD",
+   "files": [
+    "mods/legend-of-doom.pk3"
+   ],
+   "mods": [
+    "mods/laser-sight-0.5.5-vr.pk3",
+    "mods/Ultimate-Cheat-Menu.zip"
+   ],
+   "art": "legendofdoom.jpg",
+   "note": ""
+  },
+  {
+   "id": "rott",
+   "title": "Return of the Triad",
+   "group": "conversions",
+   "family": "other",
+   "iwad": "wads/DOOM2.WAD",
+   "files": [
+    "wads/rott_tc_full.pk3"
+   ],
+   "mods": [
+    "mods/laser-sight-0.5.5-vr.pk3",
+    "mods/Ultimate-Cheat-Menu.zip"
+   ],
+   "art": "returntriad.jpg",
+   "note": "Untested on this engine."
+  },
+  {
+   "id": "osiris",
+   "title": "Project Osiris",
+   "group": "conversions",
+   "family": "other",
+   "iwad": "wads/osiris.ipk3",
+   "files": [],
+   "mods": [
+    "mods/laser-sight-0.5.5-vr.pk3",
+    "mods/Ultimate-Cheat-Menu.zip"
+   ],
+   "art": "alienbreed.jpg",
+   "note": "Untested on this engine. Other players add a fix file that you don't have."
+  },
+  {
+   "id": "castlevania",
+   "title": "Castlevania: Simon's Destiny",
+   "group": "conversions",
+   "family": "other",
+   "iwad": "mods/Castlevania.ipk3",
+   "files": [],
+   "mods": [
+    "mods/laser-sight-0.5.5-vr.pk3",
+    "mods/Ultimate-Cheat-Menu.zip"
+   ],
+   "art": "CastlevaniaSimon.jpg",
+   "note": "Untested on this engine."
+  },
+  {
+   "id": "citydamned",
+   "title": "The City of the Damned",
+   "group": "conversions",
+   "family": "other",
+   "iwad": "wads/DOOM2.WAD",
+   "files": [
+    "mods/tcotda-vr-v1.0.pk3"
+   ],
+   "mods": [
+    "mods/laser-sight-0.5.5-vr.pk3",
+    "mods/Ultimate-Cheat-Menu.zip"
+   ],
+   "art": "citydamned.jpg",
+   "note": "Untested. Doom II as the base game is a guess from the old launcher's list."
+  },
+  {
+   "id": "splatterhouse",
+   "title": "Splatterhouse VR",
+   "group": "conversions",
+   "family": "other",
+   "iwad": "wads/DOOM2.WAD",
+   "files": [
+    "mods/splatterhouse-vr-v1.0.pk3"
+   ],
+   "mods": [
+    "mods/laser-sight-0.5.5-vr.pk3",
+    "mods/Ultimate-Cheat-Menu.zip"
+   ],
+   "art": "splatterhouse.jpg",
+   "note": "Untested. Doom II as the base game is a guess from the old launcher's list."
+  },
+  {
+   "id": "ghosted2",
+   "title": "Ghosted 2",
+   "group": "conversions",
+   "family": "other",
+   "iwad": "wads/DOOM2.WAD",
+   "files": [
+    "mods/ghosted2-vr-v2.2.pk3"
+   ],
+   "mods": [
+    "mods/laser-sight-0.5.5-vr.pk3",
+    "mods/Ultimate-Cheat-Menu.zip"
+   ],
+   "art": "ghosted2.jpg",
+   "note": "Untested. Doom II as the base game is a guess from the old launcher's list."
+  },
+  {
+   "id": "zblood",
+   "title": "ZBlood: Bloody Hell",
+   "group": "conversions",
+   "family": "other",
+   "iwad": "wads/DOOM2.WAD",
+   "files": [
+    "mods/ZBloody_Hell_v1915.pk3",
+    "mods/zblood-vr-weapons-v1.1.pk3"
+   ],
+   "mods": [
+    "mods/laser-sight-0.5.5-vr.pk3",
+    "mods/Ultimate-Cheat-Menu.zip"
+   ],
+   "art": "zblood.jpg",
+   "note": "Untested. Doom II as the base game is a guess from the old launcher's list. Other players start it from a zbloody_hell.wad that you don't have."
+  },
+  {
+   "id": "gzpt",
+   "title": "GZ P.T.",
+   "group": "conversions",
+   "family": "other",
+   "iwad": "wads/DOOM2.WAD",
+   "files": [
+    "mods/GZPT-vr-v1.0.pk3"
+   ],
+   "mods": [
+    "mods/laser-sight-0.5.5-vr.pk3",
+    "mods/Ultimate-Cheat-Menu.zip"
+   ],
+   "art": "pt.jpg",
+   "note": "Untested. Doom II as the base game is a guess from the old launcher's list."
+  }
+ ],
+ "folders": [
+  "wads",
+  "mods"
+ ]
+}

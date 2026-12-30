@@ -1,0 +1,1 @@
+qzdoom --supersampling 0.9 --msaa 1 -iwad wads/DOOM2.WAD -file mods/Wolf3D.pk7 mods/Wolf3D_Common.pk7 mods/Wolf3D_HighRes.pk7 mods/Wolf3D_Resources.pk3 mods/laser-sight-0.5.5-vr.pk3 mods/Ultimate-Cheat-Menu.zip +logfile questzdoom.log

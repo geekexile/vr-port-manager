@@ -1,0 +1,1 @@
+qzdoom --supersampling 0.9 --msaa 1 -iwad wads/TNT.WAD -file mods/sm4BBgorev3.pk3 mods/Classic_3DModels.pk3 mods/Classic_3DMonsters.pk3 mods/cheello_voxels_v2_1_lzd.pk3 mods/WeaponsForVR.pk3 mods/laser-sight-0.5.5-vr.pk3 mods/Ultimate-Cheat-Menu.zip +logfile questzdoom.log

@@ -1,0 +1,1 @@
+qzdoom --supersampling 0.9 --msaa 1 -iwad wads/DOOM2.WAD -file mods/ZMC-BWFinal.pk3 mods/VR_ZMC_BrutalWolf.zip mods/laser-sight-0.5.5-vr.pk3 mods/Ultimate-Cheat-Menu.zip +logfile questzdoom.log

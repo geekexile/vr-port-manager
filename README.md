@@ -1,0 +1,122 @@
+# VR Port Manager
+
+![VR Port Manager](assets/vr-port-manager-library-header.png)
+
+Looks after the data files of Dr Beef's VR ports on the Steam Frame, and starts their games. Everything works in the headset, without typing. It is a companion made for these ports, not an official Dr Beef product.
+
+- **Import:** copy anything into one folder on the Frame. The app recognizes the files, whatever they are called, and puts them where the port expects them.
+- **Check:** see what a game is missing, whether its files are complete, and whether it is a version the port can use.
+- **Remove:** free up space, one game or mod at a time.
+- **Play:** pick a game, choose its settings and mods, press Play.
+
+## Supported ports
+
+| Port | Tested version | Games | Status |
+| --- | --- | --- | --- |
+| QuestZDoom | 1.6.x | Doom, Doom II, Heretic, Hexen, Strife, map packs, total conversions | Played from this app |
+| QuakeQuest | 1.5.6 | Quake, both mission packs, mods | Works on the Frame; starting it from this app still to be confirmed |
+| RazeXR | 1.0.0 | Duke Nukem 3D, Shadow Warrior, Blood, Redneck Rampage, Exhumed, NAM, World War II GI and add-ons | Works on the Frame; starting it from this app still to be confirmed |
+
+Ports are added one at a time, after they have been tested on the Frame. They have to be installed with FramePort and started once; only installed ones are shown. The button at the top left switches between them.
+
+## Importing files
+
+Copy files, folders or zips to `VRPortDrop` in the Frame's home folder, for example from Windows:
+
+```
+scp -r "C:\Games\Quake" steamos@frame:VRPortDrop/
+```
+
+Then open Files. New files appear there by themselves; press Import, or Import all.
+
+- Nothing is overwritten. If a different version is already on the Frame, it moves to `VRPortDrop/Replaced`.
+- Imported files leave the drop folder. Zips, and files the Frame already had, move to `VRPortDrop/Imported`. You can delete both folders whenever you like.
+- Files nobody recognizes stay where they are.
+- Remove, on the same page, deletes for good, after asking. Saved games and settings stay.
+
+### What goes in
+
+**QuestZDoom:** WAD, PK3, PK7, IPK3 and zipped mods. Base games go to `wads`, everything else to `mods`. Unknown base games show up under "Found on this Frame", unknown mods under "Your other files".
+
+**QuakeQuest:** `pak0.pak` and `pak1.pak` of the original Quake, `pak0.pak` of the mission packs (told apart by their maps), and mod folders. The files of the 2021 re-release don't work and are refused.
+
+**RazeXR:**
+
+| Folder | Game | Add-ons |
+| --- | --- | --- |
+| `duke` | Duke Nukem 3D: `DUKE3D.GRP` | `DUKEDC.GRP`, `VACATION.GRP`, `NWINTER.GRP` (Atomic Edition only) |
+| `shadowwarrior` | Shadow Warrior: `SW.GRP` | Wanton Destruction: `WT.GRP`; Twin Dragon: `TD.GRP` or `TWINDRAG.GRP` |
+| `blood` | Blood: all its files | Cryptic Passage: its files zipped as `cryptic.zip`, or loose in the same folder |
+| `rampage` | Redneck Rampage: `REDNECK.GRP` | Route 66: its loose files, such as `GAME66.CON` |
+| `ridesagain` | Rides Again: `REDNECK.GRP` | |
+| `exhumed` | Exhumed (Powerslave): `STUFF.DAT`, `BOOK.MOV` | |
+| `nam` | NAM: `NAM.GRP`, `GAME.CON` | |
+| `ww2gi` | World War II GI: `WW2GI.GRP` | Platoon Leader: `PLATOONL.DAT` |
+
+Blood, Exhumed and Route 66 consist of many files: copy the whole game folder.
+
+The app only moves files you already have. Fetching freely available add-ons is planned for a later version.
+
+## Install or update
+
+From this folder, on Windows:
+
+```
+.\tools\deploy.ps1
+```
+
+Add `-Key <path>` to use a specific SSH key. It builds the package, copies it to the Frame and adds "VR Port Manager" to the Steam library the first time, with its artwork. Pictures you chose yourself in Steam are kept.
+
+Up to version 0.3 this app was called Frame Launcher. Your choices are taken along, and the old library entry opens the new app until you remove it in Steam. After that, `~/Applications/frame-launcher` and `~/.local/share/frame-launcher` can go too.
+
+| What it touches on the Frame | Where |
+| --- | --- |
+| The app | `~/Applications/vr-port-manager` |
+| Your choices and the log | `~/.local/share/vr-port-manager` (`state.json`, `launcher.log`) |
+| The drop folder | `~/VRPortDrop` |
+| Its pictures in the Steam library | `~/.local/share/Steam/userdata/<account>/config/grid`, only for its own entry |
+| Game data | only inside the ports' own data folders |
+| Active setup of a port | its `commandline.txt`; the previous one is kept in `commandline.txt.bak`, your first one in `commandline.original.txt` |
+
+To remove the app, delete the first three and `~/.local/share/applications/vr-port-manager.desktop`, and remove the entry in Steam.
+
+## How it works
+
+It is a normal Linux app, not an Android one. On the Frame every Android app lives in its own container, so an Android app can't see or start a port, or reach its files. This one runs outside the containers: it writes the port's `commandline.txt` and asks Steam to start the port.
+
+Everything about a port is in `ports/<id>.json`: package, data folder, games, mods, how to recognize its files. Its `style` picks the class in `portmanager/port.py` that finds the games and builds the command, and the functions in `portmanager/files.py` that recognize and check files: `doom` (`-iwad`, `-file`), `quake` (a folder per game) or `raze` (`-gamegrp`). A port with other arguments needs a new style.
+
+Worth knowing about the command lines:
+
+- Quality options come before the game switches: the option reader these ports share takes `-hipnotic --msaa 2` as one option and loses the 2.
+- RazeXR accepts `--msaa` but does nothing with it, so "Smooth edges" isn't offered.
+- RazeXR only looks at the file named with `-gamegrp`. An add-on also needs its base game found, so add-ons name the folder with `-secondary_path` and give `-gamegrp` just the file name.
+- An untouched Quake or Raze game starts with the port's stock command; quality options are only added when you change them.
+
+## Project layout
+
+| Folder | What's in it |
+| --- | --- |
+| `portmanager` | The app: `app.py` (window), `port.py` (ports and command lines), `files.py` (data files), `steam.py`, and the interface in `qml` |
+| `assets` | Icon and Steam library artwork |
+| `ports` | One description per supported port |
+| `tests` | Automated tests, and checks that click through the interface |
+| `tools` | Building the package and installing it on the Frame |
+
+`build` and `dist` are created by the build and aren't kept in Git.
+
+## Tests
+
+```
+python -m unittest discover -s tests
+python tests/ui_check.py <QuestZDoom folder> <QuakeQuest folder> <RazeXR folder> <screenshot folder>
+python tests/ui_files_check.py <screenshot folder>
+```
+
+The first needs only Python, and also checks that every default Doom setup equals the matching file in `tests/presets` (the presets of the `qzd` script). The other two need PySide6 and click through the real interface; the last one imports and removes made-up files in a temporary folder.
+
+## License
+
+[MIT](LICENSE). The package that gets built also contains Qt for Python (PySide6), which is downloaded from PyPI and comes under its own license (LGPL).
+
+No game files or ports are included. The cover art in the app comes from the original launcher's `launcher_sprites` folder on your Frame, RazeXR's from its own `sprites` folder, and Quake's from FramePort. None of it is part of this app.

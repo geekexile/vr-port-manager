@@ -1,0 +1,111 @@
+{
+ "id": "quakequest",
+ "title": "QuakeQuest",
+ "package": "com.drbeef.quakequest",
+ "folder": "QuakeQuest",
+ "style": "quake",
+ "program": "quake",
+ "groups": [
+  {
+   "id": "games",
+   "title": "Games"
+  },
+  {
+   "id": "found",
+   "title": "Mods on this Frame"
+  }
+ ],
+ "defaults": {
+  "supersampling": 1.3,
+  "msaa": 1
+ },
+ "games": [
+  {
+   "id": "quake",
+   "title": "Quake",
+   "group": "games",
+   "files": [
+    "id1/pak0.pak"
+   ],
+   "args": [],
+   "art": "@port",
+   "note": "",
+   "full_version": "id1/pak1.pak",
+   "without_it": "This is the shareware version, so only the first episode works. Import pak1.pak for the rest."
+  },
+  {
+   "id": "hipnotic",
+   "title": "Quake: Scourge of Armagon",
+   "group": "games",
+   "files": [
+    "id1/pak0.pak",
+    "id1/pak1.pak",
+    "hipnotic/pak0.pak"
+   ],
+   "args": [
+    "-hipnotic"
+   ],
+   "art": "",
+   "note": "Mission Pack 1. Not tried in QuakeQuest yet."
+  },
+  {
+   "id": "rogue",
+   "title": "Quake: Dissolution of Eternity",
+   "group": "games",
+   "files": [
+    "id1/pak0.pak",
+    "id1/pak1.pak",
+    "rogue/pak0.pak"
+   ],
+   "args": [
+    "-rogue"
+   ],
+   "art": "",
+   "note": "Mission Pack 2. Not tried in QuakeQuest yet."
+  }
+ ],
+ "paks": [
+  {
+   "file": "id1/pak0.pak",
+   "title": "Quake, first episode",
+   "has": [
+    "progs.dat",
+    "maps/e1m1.bsp"
+   ],
+   "not": [
+    "maps/e2m1.bsp"
+   ]
+  },
+  {
+   "file": "id1/pak1.pak",
+   "title": "Quake, other episodes",
+   "has": [
+    "maps/e2m1.bsp"
+   ],
+   "not": [
+    "maps/e1m1.bsp"
+   ]
+  },
+  {
+   "file": "hipnotic/pak0.pak",
+   "title": "Scourge of Armagon",
+   "has": [
+    "maps/hip1m1.bsp"
+   ],
+   "not": []
+  },
+  {
+   "file": "rogue/pak0.pak",
+   "title": "Dissolution of Eternity",
+   "has": [
+    "maps/r1m1.bsp"
+   ],
+   "not": []
+  }
+ ],
+ "folders": [
+  "id1",
+  "hipnotic",
+  "rogue"
+ ]
+}

@@ -1,0 +1,10 @@
+singleton Theme 1.0 Theme.qml
+Btn 1.0 Btn.qml
+Card 1.0 Card.qml
+Detail 1.0 Detail.qml
+Setup 1.0 Setup.qml
+Popup 1.0 Popup.qml
+ScrollMark 1.0 ScrollMark.qml
+Shelf 1.0 Shelf.qml
+FileRow 1.0 FileRow.qml
+Files 1.0 Files.qml

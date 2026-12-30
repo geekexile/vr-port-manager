@@ -1,0 +1,283 @@
+"""Runs anywhere with plain Python: python -m unittest discover -s tests"""
+import json
+import shutil
+import struct
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+from portmanager import steam  # noqa: E402
+from portmanager.port import DoomPort, Port, PortError, State, quote  # noqa: E402
+
+SPEC = json.loads((ROOT / "ports/questzdoom.json").read_text(encoding="utf-8"))
+PRESETS = ROOT / "tests/presets"
+
+
+class Base(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.home = Path(tmp.name)
+        self.data = self.home / "Applications/quest-frame/com.drbeef.questzdoom/lepton-data/external/QuestZDoom"
+        for g in SPEC["games"]:
+            for f in [g["iwad"], *g["files"], *g["mods"]]:
+                self.add(f)
+        for m in SPEC["mods"]:
+            self.add(m["file"])
+        self.port = DoomPort(SPEC, home=self.home)
+        self.state = State(self.home / "state.json")
+
+    def add(self, name, content=b"PWAD"):
+        p = self.data / name
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_bytes(content)
+
+    def command(self, game_id):
+        g = self.port.game(game_id)
+        return self.port.command(g, self.state.settings(self.port, g))
+
+
+class Commands(Base):
+    def test_defaults_equal_the_presets(self):
+        presets = sorted(PRESETS.glob("*.txt"))
+        self.assertEqual(len(presets), 33)
+        for p in presets:
+            with self.subTest(p.stem):
+                self.assertEqual(self.command(p.stem), p.read_text().strip())
+
+    def test_catalogue_is_consistent(self):
+        ids = [g["id"] for g in SPEC["games"]]
+        self.assertEqual(len(ids), len(set(ids)))
+        known = {m["file"] for m in SPEC["mods"]}
+        groups = {g["id"] for g in SPEC["groups"]}
+        for g in SPEC["games"]:
+            self.assertLessEqual(set(g["mods"]), known)
+            self.assertIn(g["group"], groups)
+
+    def test_file_names_match_in_any_case(self):
+        (self.data / "wads/DOOM2.WAD").rename(self.data / "wads/doom2x")
+        (self.data / "wads/doom2x").rename(self.data / "wads/Doom2.wad")
+        self.port.rescan()
+        self.assertIn("-iwad wads/Doom2.wad ", self.command("doom2"))
+
+    def test_missing_base_game_is_refused_and_missing_mod_skipped(self):
+        (self.data / "wads/HEXEN.WAD").unlink()
+        (self.data / "mods/WeaponsForVR.pk3").unlink()
+        self.port.rescan()
+        with self.assertRaisesRegex(PortError, "HEXEN.WAD"):
+            self.command("hexen")
+        self.assertNotIn("WeaponsForVR", self.command("doom"))
+
+    def test_unknown_files(self):
+        self.add("wads/MyGame.wad", b"IWAD")
+        self.add("wads/justmaps.wad", b"PWAD")
+        self.add("mods/My mod.pk3")
+        self.port.rescan()
+        found = [g["title"] for g in self.port.games if g["group"] == "found"]
+        self.assertEqual(found, ["MyGame"])
+        doom = self.port.game("doom")
+        self.assertIn("mods/My mod.pk3", [m["file"] for m in self.port.mods_for(doom)])
+        self.state.change(self.port, doom, mods=["mods/laser-sight-0.5.5-vr.pk3", "mods/My mod.pk3"])
+        self.assertIn('-file "mods/My mod.pk3" mods/laser-sight-0.5.5-vr.pk3 +logfile', self.command("doom"))
+
+    def test_game_files_are_not_offered_as_mods(self):
+        offered = {m["file"] for m in self.port.mods_for(self.port.game("doom2"))}
+        self.assertNotIn("mods/AV.WAD", offered)
+        self.assertNotIn("mods/hexen_gz_v4.pk3", offered)
+
+    def test_quote_and_argument_limit(self):
+        self.assertEqual(quote("a b"), '"a b"')
+        with self.assertRaises(PortError):
+            quote('a"b')
+        many = [f"mods/x{i}.wad" for i in range(300)]
+        for m in many:
+            self.add(m)
+        self.port.rescan()
+        self.state.change(self.port, self.port.game("doom"), mods=many)
+        with self.assertRaisesRegex(PortError, "more mods"):
+            self.command("doom")
+
+
+class Quake(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.data = Path(tmp.name) / "QuakeQuest"
+        self.state = State(Path(tmp.name) / "state.json")
+        self.add("id1/pak0.pak", "id1/PAK1.PAK", "id1/config.cfg")
+        self.port = Port.load(ROOT / "ports/quakequest.json", data=self.data)
+
+    def add(self, *names):
+        for n in names:
+            (self.data / n).parent.mkdir(parents=True, exist_ok=True)
+            (self.data / n).write_bytes(b"PACK")
+
+    def command(self, game_id, **choices):
+        g = self.port.game(game_id)
+        if choices:
+            self.state.change(self.port, g, **choices)
+        return self.port.command(g, self.state.settings(self.port, g))
+
+    def test_untouched_quake_is_the_stock_command(self):
+        self.assertEqual(self.command("quake"), "quake")
+        self.assertEqual(self.command("quake", supersampling=1.1, msaa=4), "quake --supersampling 1.1 --msaa 4")
+
+    def test_mission_packs(self):
+        with self.assertRaisesRegex(PortError, "hipnotic/pak0.pak"):
+            self.command("hipnotic")
+        self.add("hipnotic/pak0.pak", "rogue/pak0.pak")
+        self.port.rescan()
+        self.assertEqual(self.command("hipnotic"), "quake -hipnotic")
+        self.assertEqual(self.command("rogue", msaa=2), "quake --msaa 2 -rogue")
+
+    def test_mod_folders(self):
+        self.add("Arcane/pak0.pak", "my mod/progs.dat", "loose/maps/a.bsp", "mod1.5/pak0.pak", "notes/readme.txt")
+        self.port.rescan()
+        self.assertEqual({g["title"] for g in self.port.games if g["group"] == "found"},
+                         {"Arcane", "my mod", "loose", "mod1.5"})
+        self.assertEqual(self.command("folder:Arcane"), "quake -game Arcane")
+        self.assertEqual(self.command("folder:my mod"), 'quake -game "my mod"')
+        with self.assertRaisesRegex(PortError, "Rename"):
+            self.command("folder:mod1.5")
+
+    def test_shareware_note(self):
+        self.assertEqual(self.port.note(self.port.game("quake")), "")
+        (self.data / "id1/PAK1.PAK").unlink()
+        self.port.rescan()
+        self.assertIn("shareware", self.port.note(self.port.game("quake")))
+
+
+class Raze(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.data = Path(tmp.name) / "RazeXR"
+        self.add("raze/duke/DUKE3D.GRP", "raze/shadowwarrior/Sw.grp", "sprites/blood.jpg")
+        self.port = Port.load(ROOT / "ports/razexr.json", data=self.data)
+
+    def add(self, *names):
+        for n in names:
+            (self.data / n).parent.mkdir(parents=True, exist_ok=True)
+            (self.data / n).write_bytes(b"x")
+
+    def command(self, game_id, **choices):
+        return self.port.command(self.port.game(game_id), {**self.port.spec["defaults"], **choices})
+
+    def test_base_games_use_the_real_file_name(self):
+        self.assertEqual({g["id"] for g in self.port.games if not g["missing"]}, {"duke", "shadowwarrior"})
+        self.assertEqual(self.command("duke"), "raze -gamegrp raze/duke/DUKE3D.GRP")
+        self.assertEqual(self.command("shadowwarrior"), "raze -gamegrp raze/shadowwarrior/Sw.grp")
+        self.assertEqual(self.command("duke", supersampling=1.2, msaa=4),
+                         "raze --supersampling 1.2 -gamegrp raze/duke/DUKE3D.GRP")
+
+    def test_addons_bring_their_base_game(self):
+        with self.assertRaisesRegex(PortError, "TD.GRP or raze/shadowwarrior/TWINDRAG.GRP"):
+            self.command("twindragon")
+        self.add("raze/duke/DukeDC.grp", "raze/shadowwarrior/twindrag.grp", "raze/rampage/GAME66.CON")
+        self.port.rescan()
+        self.assertEqual(self.command("dukedc"), "raze -secondary_path raze/duke -gamegrp DukeDC.grp")
+        self.assertEqual(self.command("twindragon"), "raze -secondary_path raze/shadowwarrior -gamegrp twindrag.grp")
+        self.assertEqual(self.port.game("route66")["missing"], ["raze/rampage/REDNECK.GRP"])
+
+    def test_cryptic_passage_zipped_or_loose(self):
+        self.add(*(f for f in self.port.game("blood")["files"]))
+        for own in ("cryptic.zip", "Cryptic.ini", "addons/Cryptic Passage/CRYPTIC.INI"):
+            self.add("raze/blood/" + own)
+            self.port.rescan()
+            self.assertEqual(self.command("cryptic"), "raze -secondary_path raze/blood -cryptic")
+            (self.data / "raze/blood" / own).unlink()
+
+    def test_shareware_note(self):
+        duke = self.port.game("duke")
+        self.assertEqual(self.port.note(duke), "")
+        with open(self.data / "raze/duke/DUKE3D.GRP", "wb") as f:
+            f.truncate(duke["shareware"]["size"])
+        self.assertIn("shareware", self.port.note(duke))
+
+
+class Files(Base):
+    def test_activate_keeps_copies_and_restore_swaps(self):
+        self.port.command_file.write_text("hand written\n")
+        self.port.activate("one")
+        self.port.activate("two")
+        self.port.activate("two")  # playing the same game again must not lose the previous one
+        self.assertEqual((self.data / "commandline.original.txt").read_text(), "hand written\n")
+        self.assertEqual(self.port.current_command(), "two")
+        self.port.restore()
+        self.assertEqual(self.port.current_command(), "one")
+        self.port.restore()
+        self.assertEqual(self.port.current_command(), "two")
+        self.assertEqual([p.name for p in self.data.glob("commandline.txt.*")], ["commandline.txt.bak"])
+
+    def test_not_installed(self):
+        port = DoomPort(SPEC, home=self.home / "elsewhere")
+        self.assertFalse(port.installed)
+        with self.assertRaisesRegex(PortError, "isn't installed"):
+            port.activate("x")
+
+    def test_microsd_install(self):
+        card = self.home / "card/com.drbeef.questzdoom"
+        (card / "lepton-data/external/QuestZDoom/wads").mkdir(parents=True)
+        (self.port.anchor / "deployment.json").write_text(json.dumps({"base": str(card)}))
+        self.assertEqual(DoomPort(SPEC, home=self.home).data, card / "lepton-data/external/QuestZDoom")
+
+    def test_state_survives_and_tolerates_damage(self):
+        doom = self.port.game("doom")
+        self.state.change(self.port, doom, favourite=True, msaa=4)
+        self.state.played(self.port, doom)
+        again = State(self.state.path)
+        self.assertEqual(again.settings(self.port, doom)["msaa"], 4)
+        self.assertEqual(again.recent_rank(self.port, doom), 0)
+        again.reset(self.port, doom)
+        self.assertEqual(again.settings(self.port, doom)["msaa"], 1)
+        self.assertTrue(again.favourite(self.port, doom))
+        for junk in ("{broken", "[]", '{"games": 3}'):
+            self.state.path.write_text(junk)
+            self.assertEqual(State(self.state.path).games, {})
+
+
+class Steam(Base):
+    def vdf(self, exe, appid):
+        entry = b"\0" + b"0\0" + b"\x02appid\0" + struct.pack("<I", appid) + b"\x01Exe\0" + exe.encode() + b"\0" \
+            + b"\0tags\0" + b"\x010\0Doom\0" + b"\x08" + b"\x08"
+        p = self.home / ".local/share/Steam/userdata/1/config/shortcuts.vdf"
+        p.parent.mkdir(parents=True)
+        p.write_bytes(b"\0shortcuts\0" + entry + b"\x08\x08")
+
+    def test_finds_the_port(self):
+        self.assertIsNone(steam.find_appid(self.port))
+        self.vdf(f'"{self.port.anchor / "launch.sh"}"', 2475608164)
+        self.assertEqual(steam.find_appid(self.port), 2475608164)
+
+    def test_other_or_damaged_entries(self):
+        self.vdf('"/somewhere/else"', 5)
+        self.assertIsNone(steam.find_appid(self.port))
+        next(self.home.glob(".local/share/Steam/userdata/*/config/shortcuts.vdf")).write_bytes(b"\0shortcuts\0\x09")
+        self.assertIsNone(steam.find_appid(self.port))
+
+    def test_own_artwork(self):
+        app = self.home / "Applications/vr-port-manager"
+        self.assertEqual(steam.add_artwork(self.home, app), 0)  # not in the library
+        self.vdf(f'"{app / "launch.sh"}"', 77)
+        grid = self.home / ".local/share/Steam/userdata/1/config/grid"
+        self.assertEqual(steam.add_artwork(self.home, app), 0)  # no pictures in the package
+        self.assertFalse(grid.exists())
+        shutil.copytree(ROOT / "assets", app / "assets")
+        grid.mkdir()
+        (grid / "77p.jpg").write_bytes(b"chosen by the user")
+        (grid / "77.json").write_text("{}")
+        self.assertEqual(steam.add_artwork(self.home, app), 3)
+        self.assertEqual({p.name for p in grid.iterdir()}, {"77.json", "77.png", "77p.jpg", "77_hero.png", "77_logo.png"})
+        self.assertEqual((grid / "77p.jpg").read_bytes(), b"chosen by the user")
+        self.assertEqual(steam.add_artwork(self.home, app), 0)
+
+    def test_launch_request(self):
+        cmd = steam.launch_command(2475608164, 42)
+        self.assertEqual(cmd[-2:], ["42", "steam://rungameid/10632656102124158976"])
+
+
+if __name__ == "__main__":
+    unittest.main()
