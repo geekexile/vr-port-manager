@@ -14,8 +14,8 @@ Looks after the data files of Dr Beef's VR ports on the Steam Frame, and starts 
 | Port | Tested version | Games | Status |
 | --- | --- | --- | --- |
 | QuestZDoom | 1.6.x | Doom, Doom II, Heretic, Hexen, Strife, map packs, total conversions | Played from this app |
-| QuakeQuest | 1.5.6 | Quake, both mission packs, mods | Works on the Frame; starting it from this app still to be confirmed |
-| RazeXR | 1.0.0 | Duke Nukem 3D, Shadow Warrior, Blood, Redneck Rampage, Exhumed, NAM, World War II GI and add-ons | Works on the Frame; starting it from this app still to be confirmed |
+| QuakeQuest | 1.5.6 | Quake, both mission packs, mods | Played from this app |
+| RazeXR | 1.0.0 | Duke Nukem 3D, Shadow Warrior, Blood, Redneck Rampage, Exhumed, NAM, World War II GI and add-ons | Played from this app |
 
 Ports are added one at a time, after they have been tested on the Frame. They have to be installed with FramePort and started once; only installed ones are shown. The button at the top left switches between them.
 
@@ -67,7 +67,9 @@ From this folder, on Windows:
 
 Add `-Key <path>` to use a specific SSH key. It builds the package, copies it to the Frame and adds "VR Port Manager" to the Steam library the first time, with its artwork. Pictures you chose yourself in Steam are kept.
 
-Up to version 0.3 this app was called Frame Launcher. Your choices are taken along, and the old library entry opens the new app until you remove it in Steam. After that, `~/Applications/frame-launcher` and `~/.local/share/frame-launcher` can go too.
+**Restart Steam after the first install** (or reboot the Frame) to see the artwork: Steam only picks up new pictures when it starts. If the entry still has none, start VR Port Manager once, which adds any missing pictures, and restart Steam again.
+
+Up to version 0.3 this app was called Frame Launcher. Your choices are taken along, and the old "Frame Launcher" library entry, which has no artwork, opens the new app until you remove it in Steam. After that, `~/Applications/frame-launcher` and `~/.local/share/frame-launcher` can go too.
 
 | What it touches on the Frame | Where |
 | --- | --- |
