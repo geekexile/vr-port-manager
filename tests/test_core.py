@@ -261,6 +261,44 @@ class Jedi(unittest.TestCase):
         self.assertIn("fs_game ninja", self.command("folder:JK3/ninja"))
 
 
+class GoldSrc(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.data = Path(tmp.name) / "xash"
+        self.add("valve/liblist.gam", "valve/maps/c0a0.bsp", "valve/maps/c5a1.bsp", "bshift/Liblist.gam", "bshift/maps/BA_Tram1.bsp",
+                 "bshift/maps/ba_outro.bsp", "gearbox/liblist.gam", "gearbox/pak0.pak")
+        self.port = Port.load(ROOT / "ports/lambda1vr.json", data=self.data)
+
+    def add(self, *names):
+        for n in names:
+            (self.data / n).parent.mkdir(parents=True, exist_ok=True)
+            (self.data / n).write_bytes(b"x")
+        if hasattr(self, "port"):
+            self.port.rescan()
+
+    def command(self, game_id, **choices):
+        return self.port.command(self.port.game(game_id), {**self.port.spec["defaults"], **choices})
+
+    def test_the_three_games(self):
+        self.assertEqual(self.command("halflife"), "xash3d -game valve")
+        self.assertEqual(self.command("blueshift", supersampling=1.2, msaa=4), "xash3d --supersampling 1.2 -game bshift")
+        self.assertEqual(self.command("opposingforce"), "xash3d -game gearbox")
+
+    def test_expansions_need_half_life(self):
+        (self.data / "valve/maps/c0a0.bsp").unlink()
+        self.port.rescan()
+        with self.assertRaisesRegex(PortError, "valve/maps/c0a0.bsp or valve/pak0.pak"):
+            self.command("opposingforce")
+
+    def test_mod_folders(self):
+        self.add("Azure/liblist.gam", "Azure/maps/one.bsp", "bad name/liblist.gam", "bad name/maps/one.bsp", "nothing/readme.txt", "empty/liblist.gam")
+        self.assertEqual([g["title"] for g in self.port.games if g["group"] == "found"], ["Azure", "bad name"])
+        self.assertEqual(self.command("folder:Azure"), "xash3d -game Azure")
+        with self.assertRaisesRegex(PortError, "bad name"):
+            self.command("folder:bad name")
+
+
 class Raze(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()

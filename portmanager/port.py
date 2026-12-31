@@ -1,4 +1,4 @@
-"""A port (QuestZDoom, QuakeQuest, RazeXR, Quake3Quest, JKXR): its catalogue, its files on the Frame and its command line.
+"""A port (QuestZDoom, QuakeQuest, RazeXR, Quake3Quest, JKXR, Lambda1VR): its catalogue, its files on the Frame and its command line.
 
 Everything specific to one port lives in ports/<id>.json. No Qt in here, so all of it can be tested anywhere.
 """
@@ -123,6 +123,10 @@ class Port:
 
     def needs(self, game):
         return game["files"]
+
+    def whole(self, game):
+        """The files to count for a game when it has more than the ones that are asked for; None: just those."""
+        return None
 
     def sets(self):
         """[(title, [files])]: what can be removed, in portions that make sense to a player."""
@@ -560,7 +564,77 @@ class RazePort(Port):
         return self._join([self.spec["program"], *self._quality(settings), *args])
 
 
-STYLES = {"doom": DoomPort, "quake": QuakePort, "quake3": Quake3Port, "jedi": JediPort, "raze": RazePort}
+def liblist(text):
+    """The settings in a liblist.gam or gameinfo.txt, with lower-case names."""
+    return {k.lower(): v for k, v in re.findall(r'^[ \t]*(\w+)[ \t]+"([^"\r\n]*)"', text, re.M)}
+
+
+class GoldSrcPort(Port):
+    """Lambda1VR: Half-Life in valve, and every other game in a folder next to it, picked with -game.
+
+    The other games also read Half-Life's own files. The port has game code for Blue Shift, Opposing Force and the two
+    mods in the catalogue; any other mod gets Half-Life's.
+    """
+
+    BASE = "valve"
+    KEPT = re.compile(r"(save/.+|screenshots/.+|[^/]+\.(cfg|bak|dem|tmp)|\.xash_id|gameinfo\.txt)$", re.I)  # the player's, or made by the engine
+
+    def _index(self):
+        """Only what tells the games apart: they have thousands of files."""
+        out = {}
+        for folder in self._listdir():
+            if (self.data / folder).is_dir():
+                for at in (folder, f"{folder}/maps"):
+                    out.update({f"{at}/{n}".lower(): f"{at}/{n}" for n in self._listdir(at)})
+        return out
+
+    def resolve(self, name):
+        return next((self.files[o.lower()] for o in name.split("|") if o.lower() in self.files), None)
+
+    def needs(self, game):
+        base = self.spec["games"][0]["files"]
+        return game["files"] if game["folder"] == self.BASE else [*base, *game["files"]]
+
+    def whole(self, game):
+        return self._data_of(game["folder"])
+
+    def _data_of(self, folder):
+        return [f for f in self._walk(folder) if not self.KEPT.match(f.partition("/")[2])]
+
+    def _found_games(self):
+        out = []
+        for folder in self._listdir():
+            low = folder.lower()
+            info = self.resolve(f"{folder}/liblist.gam|{folder}/gameinfo.txt")
+            if low in self.spec["folders"] or not info:
+                continue
+            if not any(k.startswith(f"{low}/maps/") and k.endswith(".bsp") or re.fullmatch(rf"{re.escape(low)}/pak\d\.pak", k) for k in self.files):
+                continue
+            try:
+                about = liblist((self.data / info).read_text(encoding="utf-8", errors="replace"))
+            except OSError:
+                about = {}
+            known = self.spec["mods"].get(low)
+            out.append({"id": "folder:" + folder, "title": known["title"] if known else (about.get("game") or about.get("title") or folder).strip(),
+                        "group": "found", "folder": folder, "files": [info], "mods": [], "art": "",
+                        "note": "Lambda1VR has game code for this one, but it hasn't been tried on the Frame yet." if known else
+                                "A mod folder on your Frame. Lambda1VR runs it with Half-Life's own game code, so a mod that changes "
+                                "the rules or adds weapons won't play as intended."})
+        return out
+
+    def sets(self):
+        return [(g["title"], self._data_of(g["folder"])) for g in self.spec["games"]] \
+            + [(f"Mod: {g['title']}", self._data_of(g["folder"])) for g in self._found_games()]
+
+    def command(self, game, settings):
+        self._check(game)
+        folder = game["folder"]
+        if not re.fullmatch(r"[\w-]+", folder, re.ASCII):  # the port cuts its command line at every space, and the engine refuses dots
+            raise PortError(f"Lambda1VR can't load a folder named {folder}. Rename it with only letters, digits, - and _.")
+        return self._join([self.spec["program"], *self._quality(settings), "-game", folder])
+
+
+STYLES = {"doom": DoomPort, "quake": QuakePort, "quake3": Quake3Port, "jedi": JediPort, "raze": RazePort, "goldsrc": GoldSrcPort}
 
 
 class State:

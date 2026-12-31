@@ -17,6 +17,8 @@ from portmanager.port import Port, PortError  # noqa: E402
 BSP3 = b"IBSP\x2e\0\0\0map"
 BSPJ = b"RBSP\1\0\0\0map"
 BSP = b"\x1d\0\0\0map"
+BSPH = b"\x1e\0\0\0" + bytes(120)
+WAD3 = b"WAD3" + struct.pack("<ii", 0, 12)
 
 
 def wad(kind=b"PWAD", *lumps):
@@ -62,8 +64,8 @@ class Base(unittest.TestCase):
         self.home = Path(tmp.name)
         self.drop = DropFolder(self.home / "drop", settle=0)
         self.drop.path.mkdir()
-        self.doom, self.quake, self.raze, self.quake3, self.jedi = self.ports = [
-            Port.load(ROOT / f"ports/{i}.json", data=self.home / i) for i in ("questzdoom", "quakequest", "razexr", "quake3quest", "jkxr")]
+        self.doom, self.quake, self.raze, self.quake3, self.jedi, self.half = self.ports = [
+            Port.load(ROOT / f"ports/{i}.json", data=self.home / i) for i in ("questzdoom", "quakequest", "razexr", "quake3quest", "jkxr", "lambda1vr")]
         for p in self.ports:
             p.data.mkdir()
 
@@ -105,13 +107,13 @@ class Recognize(Base):
         self.put("re/pak0.pak", pak_of({"progs.dat": b"..$qc_item..", "maps/hip1m1.bsp": BSP}))
         self.put("re2/pak0.pak", pak_of({"progs.dat": b"", "maps/e1m1.bsp": BSP, "maps/e2m1.bsp": BSP}))
         self.put("baseq2/pak1.pak", pak_of({"maps/q2dm1.bsp": b"IBSP"}))
-        self.put("valve/pak0.pak", pak_of({"maps/c0a0.bsp": b"\x1e\0\0\0"}))
+        self.put("unknown/pak0.pak", pak_of({"maps/dm1.bsp": BSPH}))
         self.put("gfx.wad", b"WAD2" + bytes(20))
         self.put("letter.pdf", b"%PDF")
         self.scan()
         self.assertEqual([i.state for i in self.items], ["problem", "problem"])
         self.assertIn("re-release", self.items[0].problem)
-        self.assertEqual(sorted(self.unknown), ["baseq2/pak1.pak", "gfx.wad", "letter.pdf", "valve/pak0.pak"])
+        self.assertEqual(sorted(self.unknown), ["baseq2/pak1.pak", "gfx.wad", "letter.pdf", "unknown/pak0.pak"])
         with self.assertRaises(PortError):
             self.drop.bring(self.items[0], self.ports)
 
@@ -224,6 +226,79 @@ class Recognize(Base):
         self.assertEqual([f for f in self.tree(self.jedi) if "nemesis" in f], [f"{nested}/saves/a.sav"])
         remove(self.jedi, next(e["id"] for e in installed(self.jedi) if e["title"] == "Jedi Outcast"))
         self.assertTrue((self.jedi.data / "JK2/base").is_dir())
+
+    def half_life(self, top="Half-Life/"):
+        self.put(f"{top}valve/liblist.gam", b'game "Half-Life"\r\nstartmap "c0a0"\r\ngamedll "dlls\\hl.dll"\r\n')
+        for n in ("c0a0", "c5a1"):
+            self.put(f"{top}valve/maps/{n}.bsp", BSPH)
+        self.put(f"{top}valve/halflife.wad", WAD3)
+
+    def test_half_life_and_its_expansions(self):
+        self.half_life()
+        for n in ("hl.exe", "valve/cl_dlls/client.dll", "valve/dlls/hl.so", "valve/config.cfg", "valve/SAVE/a.sav", "valve/media/StartupVids.txt"):
+            self.put("Half-Life/" + n, b"pc")
+        self.put("Half-Life/valve/violence.cfg", b"")
+        self.put("Half-Life/valve/sound/a.wav", b"RIFF")
+        for folder, name, maps in (("bshift", "Blue Shift", ("ba_tram1", "ba_outro")), ("gearbox", "Opposing Force", ("of0a0", "of7a0"))):
+            self.put(f"Half-Life/{folder}/liblist.gam", f'game "{name}"\ngamedll "dlls\\own.dll"\n'.encode())
+            for m in maps:
+                self.put(f"Half-Life/{folder}/maps/{m}.bsp", BSPH)
+        self.bring_all()
+        self.assertEqual({i.title: i.state for i in self.items}, {"Half-Life": "new", "Blue Shift": "new", "Opposing Force": "new"})
+        self.assertEqual(self.tree(self.half), sorted(["valve/liblist.gam", "valve/maps/c0a0.bsp", "valve/maps/c5a1.bsp", "valve/halflife.wad",
+            "valve/violence.cfg", "valve/sound/a.wav", "bshift/liblist.gam", "bshift/maps/ba_tram1.bsp", "bshift/maps/ba_outro.bsp",
+            "gearbox/liblist.gam", "gearbox/maps/of0a0.bsp", "gearbox/maps/of7a0.bsp"]))
+        self.assertEqual(self.left(), sorted("Half-Life/" + n for n in ("hl.exe", "valve/cl_dlls/client.dll", "valve/dlls/hl.so", "valve/config.cfg",
+                                                                        "valve/SAVE/a.sav", "valve/media/StartupVids.txt")))
+        self.assertEqual([g["title"] for g in self.half.games if g["missing"]], [])
+        state, text = check_game(self.half, self.half.game("halflife"))
+        self.assertEqual(state, "ok")
+        self.assertIn("5 files", text)
+
+    def test_half_life_from_an_old_disc_with_another_folder_name(self):
+        self.put("old.zip", zip_of({"My games/pak0.pak": pak_of({"maps/c0a0.bsp": BSPH}), "My games/liblist.gam": b'game "Half-Life"'}))
+        self.bring_all()
+        self.assertEqual(self.tree(self.half), ["valve/liblist.gam", "valve/pak0.pak"])
+        self.assertEqual(self.half.game("halflife")["missing"], [])
+        self.assertEqual(self.left(), ["Imported/old.zip"])
+
+    def test_half_life_mods(self):
+        self.put("my mod 1.0/liblist.gam", b'game "My Mod"\ngamedll "dlls\\hl.dll"')
+        self.put("my mod 1.0/maps/c0a0.bsp", BSPH)  # its own version of a map of Half-Life
+        self.put("hunger/liblist.gam", b'game "They Hunger"\ngamedll "dlls\\einar.dll"')
+        self.put("hunger/maps/th_ep1_00.bsp", BSPH)
+        self.put("cstrike/liblist.gam", b'game "Counter-Strike"\ngamedll "dlls\\mp.dll"')
+        self.put("cstrike/maps/de_dust.bsp", BSPH)
+        self.scan()
+        self.assertEqual({i.title: i.state for i in self.items}, {"Half-Life mod: My Mod": "new", "Half-Life mod: They Hunger": "new",
+                                                                  "Half-Life mod: Counter-Strike": "problem"})
+        for i in self.items:
+            if i.state == "new":
+                self.drop.bring(i, self.ports)
+        self.assertEqual(self.tree(self.half), ["Hunger/liblist.gam", "Hunger/maps/th_ep1_00.bsp", "my_mod_1_0/liblist.gam", "my_mod_1_0/maps/c0a0.bsp"])
+        self.assertEqual({g["title"] for g in self.half.games if g["group"] == "found"}, {"My Mod", "They Hunger"})
+
+    def test_removing_half_life_keeps_what_is_yours(self):
+        self.half_life("")
+        self.bring_all()
+        for n in ("valve/save/a.sav", "valve/config.cfg", "bshift/save/b.sav", "bshift/liblist.gam", "bshift/maps/ba_tram1.bsp", "bshift/maps/ba_outro.bsp"):
+            self.put(n, b"x", self.half.data)
+        e = {e["title"]: e for e in installed(self.half)}
+        self.assertEqual(e["Half-Life"]["games"], ["Half-Life", "Blue Shift"])
+        self.assertEqual((e["Half-Life"]["state"], e["Blue Shift"]["state"]), ("ok", "bad"), "those maps aren't real ones")
+        remove(self.half, e["Half-Life"]["id"])
+        self.assertEqual([f for f in self.tree(self.half) if f.startswith("valve")], ["valve/config.cfg", "valve/save/a.sav"])
+        self.assertIn("bshift/save/b.sav", self.tree(self.half))
+
+    def test_damaged_half_life_files(self):
+        for name, content in (("a.bsp", b"\x1e\0\0\0" + struct.pack("<ii", 100, 999) + bytes(112)), ("b.bsp", BSP), ("c.wad", b"WAD3" + struct.pack("<ii", 9, 12)),
+                              ("d.pak", b"nope" * 9)):
+            self.put("valve/" + name, content, self.half.data)
+            self.assertEqual(check_file(self.half, "valve/" + name)[0], "bad", name)
+        self.put("valve/pak0.pak", b"PACK" + struct.pack("<ii", 999, 64))
+        self.put("valve/liblist.gam", b'game "Half-Life"')
+        self.scan()
+        self.assertEqual([i.state for i in self.items if i.port is self.half], ["problem"])
 
     def test_doom_files(self):
         self.put("doom2.wad", wad(b"IWAD", "MAP01"))

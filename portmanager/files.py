@@ -14,7 +14,7 @@ import zipfile
 import zlib
 from pathlib import Path, PurePosixPath
 
-from .port import PortError, on_disk, single_player_maps
+from .port import PortError, liblist, on_disk, single_player_maps
 
 DONE, REPLACED = "Imported", "Replaced"
 PART = ".vrpm-part"
@@ -23,7 +23,7 @@ DOOM_ARCHIVES = {".pk3", ".ipk3", ".zip", ".pk7", ".ipk7"}
 QUAKE3_BSP = b"IBSP\x2e\0\0\0"  # Return to Castle Wolfenstein and Jedi Knight have other numbers here
 QUAKE3_SIGN = re.compile(r"^(scripts/([^/]+\.(shader|arena|bot)|arenas\.txt|bots\.txt)$|vm/[^/]+\.qvm$|levelshots/.|botfiles/.|gfx/2d/."
                          r"|sound/feedback/.|models/(players|weapons2|powerups)/.+\.(md3|skin)$)")
-OTHER_GAME = re.compile(r"^(progs\.dat$|ext_data/|z?mapinfo|decorate|zscript|gldefs|modeldef|sndinfo)|\.gl[am]$")
+OTHER_GAME = re.compile(r"(^(progs\.dat$|ext_data/|z?mapinfo|decorate|zscript|gldefs|modeldef|sndinfo))|(\.gl[am]$)")
 JEDI_BSP = b"RBSP\1\0\0\0"
 JEDI_SIGN = re.compile(r"^(models/.+\.glm|strip/.+\.sp|strings/.+\.str|ext_data/.+\.(sab|npc|veh)|effects/.+\.efx)$")
 # what only one of the two games has
@@ -31,6 +31,10 @@ JEDI_MARKS = {"JK2": re.compile(r"^(strip/.+\.sp|maps/kejim_post\.bsp|vm/jk2mpga
               "JK3": re.compile(r"^(strings/.+\.str|ext_data/(sabers|npcs|vehicles)/.+|maps/academy1\.bsp|jampgamex86\.dll|ui/jamp/.+)$")}
 JEDI_FOLDER = {"JK2": re.compile(r"jk2|jko|jedi ?(knight ii|outcast)|outcast", re.I),
                "JK3": re.compile(r"jk3|jka|jedi ?academy|academy", re.I)}
+GOLDSRC_CHECKED = {".bsp", ".wad", ".pak"}
+# parts of a Half-Life folder that are for the PC, belong to the player, or are made by the port itself
+GOLDSRC_SKIP = re.compile(r"^((cl_dlls|dlls|hw|save|screenshots|controller_configs)/.+|(config|autoexec|userconfig|controller|joystick|keyboard|video"
+                          r"|opengl|gamesettings)\.cfg|[^/]+\.(dem|tmp|bak)|\.xash_id|commands\.lst|media/startupvids\.txt)$")
 DOOM_LUMP = re.compile(r"^(z?mapinfo|umapinfo|decorate|zscript|gldefs|modeldef|sndinfo|menudef|cvarinfo|animdefs|keyconf|loadacs)"
                        r"([./]|$)|^(sprites|flats|patches|voxels|acs)/", re.I)
 
@@ -73,6 +77,25 @@ def pak_names(f, size):
             raise Broken
         out[table[i:i + 56].split(b"\0")[0].decode("latin1").lower()] = (at, n)
     return out
+
+
+def goldsrc_whole(ext, f, size):
+    """Raises Broken when a file of a Half-Life game isn't what its name says, or is shorter than its own table says."""
+    if ext == ".pak":
+        if pak_names(f, size) is None:
+            raise Broken
+    elif ext == ".wad":
+        head = f.read(12).ljust(12, b"\0")
+        count, start = struct.unpack("<ii", head[4:])
+        if head[:4] not in (b"WAD3", b"WAD2") or count < 0 or start < 0 or start + count * 32 > size:
+            raise Broken
+    elif ext == ".bsp":
+        head = f.read(124)
+        if len(head) < 124 or head[:4] != b"\x1e\0\0\0":
+            raise Broken
+        parts = struct.unpack("<30i", head[4:])
+        if any(at < 0 or n < 0 or at + n > size for at, n in zip(parts[::2], parts[1::2])):
+            raise Broken
 
 
 def grp_whole(f, size):
@@ -322,6 +345,54 @@ def find_quake3(port, pile):
                 pile.take(port, s.name, [(s, f"baseq3/{s.name}")])
 
 
+def find_goldsrc(port, pile):
+    """Whole game folders: told apart by their first map, loose or in pak0.pak, because a folder may have any name."""
+    first = {f"maps/{g['first_map']}.bsp": g for g in port.spec["games"]}
+    for folder in pile.folders():
+        inside = {s.low: s for s in pile.within(folder)}
+        info, pak = inside.get("liblist.gam") or inside.get("gameinfo.txt"), inside.get("pak0.pak")
+        maps = {f"maps/{s.low}" for f in pile.folders() if f.parent == folder and f.name.lower() == "maps" for s in pile.within(f)}
+        if not info and not pak and not maps & set(first):
+            continue
+        broken = False
+        if pak:
+            try:
+                with pak.open() as f:
+                    maps |= set(pak_names(f, pak.size) or [])
+            except UNREADABLE:
+                broken = bool(info)
+        game = next((g for m, g in first.items() if m in maps), None)
+        if not game and not info:
+            continue
+        name = folder.name or pile.name
+        about = {}
+        if info:
+            try:
+                with info.open() as f:
+                    about = liblist(f.read(1 << 16).decode("utf-8", "replace"))
+            except UNREADABLE:
+                broken = True
+        called = (about.get("game") or about.get("title") or "").strip()
+        if game and called and name.lower() != game["folder"] and not called.lower().endswith(game["calls_itself"].lower()):
+            game = None  # a mod that brings its own version of the first map
+        known = port.spec["mods"].get(name.lower())
+        title = game["title"] if game else known["title"] if known else called or name
+        files = [(s, str(s.rel.relative_to(folder))) for s in pile.below(folder)]
+        files = [(s, r) for s, r in files if s.ext not in PROGRAMS | {".so", ".dylib"} and not GOLDSRC_SKIP.match(r.lower())]
+        if not files:
+            continue
+        code = re.split(r"[\\/]", about.get("gamedll", ""))[-1].lower()
+        problem = ""
+        if broken:
+            problem = "This game's files are damaged or incomplete. Copy them again."
+        elif not game and not known and code not in ("", "hl.dll"):
+            problem = "This has game code of its own, which only works on a PC. Lambda1VR can't play it."
+        elif not name and not game:
+            problem = "Put this mod in a folder with its name."
+        to = game["folder"] if game else known["folder"] if known else re.sub(r"[^A-Za-z0-9_-]", "_", name)
+        pile.take(port, title if game else f"Half-Life mod: {title}", [(s, f"{to}/{r}") for s, r in files], problem)
+
+
 def find_jedi(port, pile):
     titles = {g["top"]: g["title"] for g in port.spec["games"]}
     mods = {key.split("/")[1]: key.split("/")[0].upper() for key in port.spec["mods"]}
@@ -429,8 +500,10 @@ def find_doom(port, pile):
         pile.take(port, port.title_of(dest), [(s, dest)])
 
 
-FINDERS = {"quake": find_quake, "quake3": find_quake3, "jedi": find_jedi, "raze": find_raze, "doom": find_doom}
-ORDER = ["quake", "jedi", "quake3", "raze", "doom"]  # Doom last: it accepts every WAD and any mod that looks like its own
+FINDERS = {"quake": find_quake, "quake3": find_quake3, "jedi": find_jedi, "raze": find_raze, "doom": find_doom,
+           "goldsrc": find_goldsrc}
+# Half-Life first, as it takes whole folders. Doom last: it accepts every WAD and any mod that looks like its own.
+ORDER = ["goldsrc", "quake", "jedi", "quake3", "raze", "doom"]
 
 
 class DropFolder:
@@ -595,6 +668,8 @@ def crc(path):
 def check_file(port, name):
     """("ok" / "note" / "bad", text) for one of the port's files."""
     path = port.data / name
+    if port.spec["style"] == "goldsrc" and path.suffix.lower() not in GOLDSRC_CHECKED:
+        return "ok", ""  # thousands of models and sounds; some files are meant to be empty
     try:
         size = path.stat().st_size
         if not size:
@@ -677,20 +752,25 @@ def _check_raze(port, name, f, size):
         return ("ok", text) if text else ("bad", "RazeXR doesn't know this version, so it probably won't start")
 
 
-_CHECKS = {"doom": _check_doom, "quake": _check_quake, "quake3": _check_quake3, "jedi": _check_jedi, "raze": _check_raze}
+def _check_goldsrc(port, name, f, size):
+    goldsrc_whole(Path(name).suffix.lower(), f, size)
+
+
+_CHECKS = {"goldsrc": _check_goldsrc, "doom": _check_doom, "quake": _check_quake, "quake3": _check_quake3, "jedi": _check_jedi, "raze": _check_raze}
 
 
 def check_game(port, game):
     """(state, text) for all files a game needs."""
-    names = [port.resolve(f) for f in port.needs(game)]
+    names = list(dict.fromkeys(port.resolve(f) for f in port.needs(game)))
     if None in names:
         return "bad", ""
-    total, notes = 0, []
-    for n in names:
+    total, notes, whole = 0, [], port.whole(game) or names
+    for n in whole:
         try:
             total += (port.data / n).stat().st_size
         except OSError:
             pass
+    for n in names:
         state, text = check_file(port, n)
         if state != "ok":
             return state, f"{Path(n).name}: {text}"
@@ -699,7 +779,7 @@ def check_game(port, game):
     base = game.get("base")  # an add-on only works with one exact version of its base game
     if base and crc(port.data / port.resolve(base["file"])) != base["crc"]:
         return "bad", base["text"]
-    count = f"{len(names)} files" if len(names) > 1 else Path(names[0]).name
+    count = f"{len(whole)} files" if len(whole) > 1 else Path(whole[0]).name
     return "ok", f"Complete: {count}, {readable(total)}" + (f" ({', '.join(dict.fromkeys(notes))})" if notes else "")
 
 

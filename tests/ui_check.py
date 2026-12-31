@@ -1,6 +1,6 @@
 """Clicks through the real interface and saves screenshots. Needs PySide6.
-usage: python tests/ui_check.py <QuestZDoom folder> <QuakeQuest folder> <RazeXR folder> <Quake3Quest folder> <JKXR folder> <output folder>
-(the first five are only read)"""
+usage: python tests/ui_check.py <QuestZDoom folder> <QuakeQuest folder> <RazeXR folder> <Quake3Quest folder> <JKXR folder> <Lambda1VR folder> <output folder>
+(the first six are only read)"""
 import sys
 import tempfile
 from pathlib import Path
@@ -11,10 +11,10 @@ from PySide6.QtTest import QTest
 import ui_tools
 from ui_tools import check, click, click_at, find, finish, shot  # noqa: F401
 
-doom_data, quake_data, raze_data, quake3_data, jedi_data, out = map(Path, sys.argv[1:7])
+doom_data, quake_data, raze_data, quake3_data, jedi_data, half_data, out = map(Path, sys.argv[1:8])
 empty = tempfile.TemporaryDirectory()
 backend, state = ui_tools.start({"quakequest": quake_data, "questzdoom": doom_data, "razexr": raze_data,
-                                 "quake3quest": quake3_data, "jkxr": jedi_data}, "questzdoom",
+                                 "quake3quest": quake3_data, "jkxr": jedi_data, "lambda1vr": half_data}, "questzdoom",
                                 empty.name, out, dry_run=True)
 win = ui_tools.win
 
@@ -158,6 +158,25 @@ click("Files")
 QTest.qWait(1500)
 shot("19-jkxr-files")
 check("no JKXR file is marked as wrong", [e["title"] for e in backend.installedFiles if e["problem"]] == [])
+click("All")
+backend.choosePort("lambda1vr")
+QTest.qWait(300)
+check("all three Half-Life games are listed", {"Half-Life", "Blue Shift", "Opposing Force"}
+      <= {g["title"] for g in backend.games if g["ready"]})
+shot("20-lambda1vr")
+for game, folder in (("halflife", "valve"), ("blueshift", "bshift"), ("opposingforce", "gearbox")):
+    backend.open(game)
+    QTest.qWait(150)
+    check(f"{game} is complete: {backend.detail['filesText']}", backend.detail["filesOk"])
+    shot("20-lambda1vr-" + folder)
+    click("Play")
+    check(f"{game}'s own command", backend.message == f"xash3d -game {folder}")
+    click("OK")
+check("no smooth edges in Lambda1VR", find("4x") is None)
+click("Files")
+QTest.qWait(1500)
+shot("20-lambda1vr-files")
+check("no Half-Life file is marked as wrong", [e["title"] for e in backend.installedFiles if e["problem"]] == [])
 click("All")
 backend.choosePort("questzdoom")
 check("back to the first port", len(backend._in_section("all")) == ready)

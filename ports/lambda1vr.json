@@ -1,0 +1,87 @@
+{
+ "id": "lambda1vr",
+ "title": "Lambda1VR",
+ "package": "com.drbeef.lambda1vr",
+ "folder": "xash",
+ "style": "goldsrc",
+ "program": "xash3d",
+ "groups": [
+  {
+   "id": "games",
+   "title": "Games"
+  },
+  {
+   "id": "found",
+   "title": "Mods on this Frame"
+  }
+ ],
+ "settings": [
+  "supersampling"
+ ],
+ "defaults": {
+  "supersampling": 1.3,
+  "msaa": 1
+ },
+ "games": [
+  {
+   "id": "halflife",
+   "title": "Half-Life",
+   "group": "games",
+   "folder": "valve",
+   "first_map": "c0a0",
+   "calls_itself": "Half-Life",
+   "files": [
+    "valve/liblist.gam",
+    "valve/maps/c0a0.bsp|valve/pak0.pak",
+    "valve/maps/c5a1.bsp|valve/pak0.pak"
+   ],
+   "art": "@port",
+   "note": ""
+  },
+  {
+   "id": "blueshift",
+   "title": "Blue Shift",
+   "group": "games",
+   "folder": "bshift",
+   "first_map": "ba_tram1",
+   "calls_itself": "Blue Shift",
+   "files": [
+    "bshift/liblist.gam",
+    "bshift/maps/ba_tram1.bsp|bshift/pak0.pak",
+    "bshift/maps/ba_outro.bsp|bshift/pak0.pak"
+   ],
+   "art": "",
+   "note": ""
+  },
+  {
+   "id": "opposingforce",
+   "title": "Opposing Force",
+   "group": "games",
+   "folder": "gearbox",
+   "first_map": "of0a0",
+   "calls_itself": "Opposing Force",
+   "files": [
+    "gearbox/liblist.gam",
+    "gearbox/maps/of0a0.bsp|gearbox/pak0.pak",
+    "gearbox/maps/of7a0.bsp|gearbox/pak0.pak"
+   ],
+   "art": "",
+   "note": ""
+  }
+ ],
+ "mods": {
+  "hunger": {
+   "folder": "Hunger",
+   "title": "They Hunger"
+  },
+  "aomdc": {
+   "folder": "AoMDC",
+   "title": "Afraid of Monsters: Director's Cut"
+  }
+ },
+ "folders": [
+  "valve",
+  "bshift",
+  "gearbox"
+ ]
+}
