@@ -13,12 +13,13 @@ Looks after the data files of Dr Beef's VR ports on the Steam Frame, and starts 
 
 | Port | Tested version | Games | Status |
 | --- | --- | --- | --- |
-| QuestZDoom | 1.6.x | Doom, Doom II, Heretic, Hexen, Strife, map packs, total conversions | Played from this app |
+| QuestZDoom | 1.6.x | Doom, Doom II, Heretic, Hexen and Deathkings, Strife, map packs, total conversions | Played from this app |
 | QuakeQuest | 1.5.6 | Quake, both mission packs, mods | Played from this app |
 | RazeXR | 1.0.0 | Duke Nukem 3D, Shadow Warrior, Blood, Redneck Rampage, Exhumed, NAM, World War II GI and add-ons | Played from this app |
 | Quake3Quest | 1.2.0, patched (see below) | Quake III Arena, Team Arena, map packs and mods | Played from this app; mods from the game's own menu |
 | JKXR | 1.2.0, patched (see below) | Jedi Outcast, Jedi Academy, single-player mods | Played from this app |
 | Lambda1VR | 1.7.3 | Half-Life, Blue Shift, Opposing Force, mods without game code of their own | Played from this app; mods not tried yet |
+| Doom3Quest | 1.4.8 | Doom 3, Resurrection of Evil, The Lost Mission, mods without game code of their own | Doom 3 and Resurrection of Evil played from this app; the rest not tried yet |
 
 Ports are added one at a time, after they have been tested on the Frame. They have to be installed with FramePort and started once; only installed ones are shown. The button at the top left switches between them.
 
@@ -39,7 +40,9 @@ Then open Files. New files appear there by themselves; press Import, or Import a
 
 ### What goes in
 
-**QuestZDoom:** WAD, PK3, PK7, IPK3 and zipped mods. Base games go to `wads`, everything else to `mods`. Unknown base games show up under "Found on this Frame", unknown mods under "Your other files".
+**QuestZDoom:** WAD, PK3, PK7, IPK3 and zipped mods. Base games go to `wads`, everything else to `mods`. Unknown base games show up under "Found on this Frame", unknown mods under "Your other files". Deathkings of the Dark Citadel (`HEXDD.WAD`) also needs Hexen; the engine only looks for that next to its own files, so the app gives `HEXEN.WAD` a second name there (a hard link, which takes no space).
+
+The app knows which mods fit which game, mostly from the lists in Baggyg's QuestZDoom Launcher. A game only offers mods that work with it. Switching one on switches off the ones it clashes with, and brings along what it needs: Brutal Doom comes with its VR weapons and replaces the voxel monsters. Every base game also lists the map packs and conversions on your Frame that start from it. Your other files are always offered, because the app knows nothing about them.
 
 **QuakeQuest:** `pak0.pak` and `pak1.pak` of the original Quake, `pak0.pak` of the mission packs (told apart by their maps), and mod folders. The files of the 2021 re-release don't work and are refused.
 
@@ -69,6 +72,10 @@ The official JKXR 1.2.0 runs on the Frame, but both games need the setting this 
 **Lambda1VR:** the `valve` folder of Half-Life, and `bshift` and `gearbox` for Blue Shift and Opposing Force, which also need Half-Life. Copy the whole `Half-Life` folder of your Steam library, or just those three; the 2023 anniversary version works. Windows programs, saved games and PC settings stay behind in the drop folder. A mod folder with a `liblist.gam` is kept as a mod. An Android port can't use the game code that comes with a mod, only its own: that covers Half-Life, both expansions, They Hunger and Afraid of Monsters: Director's Cut. Other mods with code of their own, such as Counter-Strike, are refused.
 
 Lambda1VR crashes while closing on the Frame, after everything has been saved. You may not notice.
+
+**Doom3Quest:** `pak000.pk4` to `pak008.pk4` in the `base` folder of the original Doom 3, and the `d3xp` folder of Resurrection of Evil. Copy the whole `Doom 3` folder of your Steam library, or just those two. The BFG Edition's files don't work and are refused. The Lost Mission needs a version made for the original Doom 3, with an `lm_pak.pk4`. A folder with PK4 files is kept as a mod; mods with game code of their own are refused, except the ones Doom3Quest has support for (Classic Doom 3, Doom II for Doom 3, Phobos).
+
+If you face the wrong way when Doom3Quest starts, use the Frame's own recentering. Sharpness and smooth edges are in the game's VR options.
 
 The app only moves files you already have. Fetching freely available add-ons is planned for a later version.
 
@@ -101,7 +108,7 @@ To remove the app, delete the first three and `~/.local/share/applications/vr-po
 
 It is a normal Linux app, not an Android one. On the Frame every Android app lives in its own container, so an Android app can't see or start a port, or reach its files. This one runs outside the containers: it writes the port's `commandline.txt` and asks Steam to start the port.
 
-Everything about a port is in `ports/<id>.json`: package, data folder, games, mods, how to recognize its files. Its `style` picks the class in `portmanager/port.py` that finds the games and builds the command, and the functions in `portmanager/files.py` that recognize and check files: `doom` (`-iwad`, `-file`), `quake` and `quake3` (a folder per game), `jedi` (two games, each with mods), `goldsrc` (Half-Life: a folder per game, `-game`) or `raze` (`-gamegrp`). A port with other arguments needs a new style.
+Everything about a port is in `ports/<id>.json`: package, data folder, games, mods, how to recognize its files. Its `style` picks the class in `portmanager/port.py` that finds the games and builds the command, and the functions in `portmanager/files.py` that recognize and check files: `doom` (`-iwad`, `-file`), `quake` and `quake3` (a folder per game), `jedi` (two games, each with mods), `goldsrc` (Half-Life: a folder per game, `-game`), `doom3` (a folder per game, `fs_game`) or `raze` (`-gamegrp`). A port with other arguments needs a new style.
 
 The app never runs podman (the ports' containers) directly, but through `systemd-run`: podman's first command after a boot leaves a helper process running, and Steam would count that as this app still being open.
 
@@ -112,6 +119,7 @@ Worth knowing about the command lines:
 - RazeXR only looks at the file named with `-gamegrp`. An add-on also needs its base game found, so add-ons name the folder with `-secondary_path` and give `-gamegrp` just the file name.
 - Lambda1VR accepts `--msaa` but does nothing with it either. It cuts its command line at every space, quotes or not, so mod folders with spaces are renamed on import.
 - JKXR starts Jedi Academy when the letters `ja` are anywhere in its command line, so an Outcast mod with those in its folder name is refused.
+- Doom3Quest saves its picture settings for good, also when they come from the command line, so this app leaves them to the game. Every game except Doom 3, Resurrection of Evil, Classic Doom 3 and Doom II is started on top of Resurrection of Evil (`fs_game_base d3xp`), as the game's own mod menu does.
 - An untouched Quake, Raze or Half-Life game starts with the port's stock command; quality options are only added when you change them.
 
 ## Project layout
@@ -130,7 +138,7 @@ Worth knowing about the command lines:
 
 ```
 python -m unittest discover -s tests
-python tests/ui_check.py <QuestZDoom folder> <QuakeQuest folder> <RazeXR folder> <Quake3Quest folder> <JKXR folder> <Lambda1VR folder> <screenshot folder>
+python tests/ui_check.py <QuestZDoom folder> <QuakeQuest folder> <RazeXR folder> <Quake3Quest folder> <JKXR folder> <Lambda1VR folder> <Doom3Quest folder> <screenshot folder>
 python tests/ui_files_check.py <screenshot folder>
 ```
 

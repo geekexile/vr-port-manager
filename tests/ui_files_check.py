@@ -39,6 +39,14 @@ drop.mkdir()
 backend, state = ui_tools.start({"quakequest": home / "quake", "questzdoom": home / "doom", "razexr": home / "raze"},
                                 "quakequest", drop, sys.argv[1], dry_run=False)
 click("Files")
+scan = backend.drop.scan
+backend.drop.scan = lambda ports, progress: (progress(2, 17), time.sleep(1), scan(ports, progress))[-1]
+backend._seen = None
+backend.watch()
+wait("says that it is looking", lambda: "Zip 3 of 17" in backend.dropped["checking"])
+shot("19-files-looking")
+backend.drop.scan = scan
+wait("and stops saying so", lambda: backend.dropped["checking"] == "")
 check("nothing to import yet", backend.dropped["items"] == [] and find("Import all") is None)
 shot("20-files-empty")
 

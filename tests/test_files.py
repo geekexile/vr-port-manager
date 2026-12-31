@@ -7,11 +7,12 @@ import tempfile
 import unittest
 import zipfile
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 from portmanager import files  # noqa: E402
-from portmanager.files import DropFolder, check_file, check_game, installed, remove  # noqa: E402
+from portmanager.files import DropFolder, Source, check_file, check_game, installed, remove  # noqa: E402
 from portmanager.port import Port, PortError  # noqa: E402
 
 BSP3 = b"IBSP\x2e\0\0\0map"
@@ -64,8 +65,9 @@ class Base(unittest.TestCase):
         self.home = Path(tmp.name)
         self.drop = DropFolder(self.home / "drop", settle=0)
         self.drop.path.mkdir()
-        self.doom, self.quake, self.raze, self.quake3, self.jedi, self.half = self.ports = [
-            Port.load(ROOT / f"ports/{i}.json", data=self.home / i) for i in ("questzdoom", "quakequest", "razexr", "quake3quest", "jkxr", "lambda1vr")]
+        self.doom, self.quake, self.raze, self.quake3, self.jedi, self.half, self.doom3 = self.ports = [
+            Port.load(ROOT / f"ports/{i}.json", data=self.home / i) for i in ("questzdoom", "quakequest", "razexr", "quake3quest", "jkxr", "lambda1vr",
+                                                               "doom3quest")]
         for p in self.ports:
             p.data.mkdir()
 
@@ -81,7 +83,8 @@ class Base(unittest.TestCase):
         return {i.title: i for i in self.items}
 
     def bring_all(self):
-        for i in list(self.scan().values()):
+        self.scan()
+        for i in self.items:  # not by title: the files of one game share it
             self.drop.bring(i, self.ports)
 
     def tree(self, port):
@@ -116,6 +119,60 @@ class Recognize(Base):
         self.assertEqual(sorted(self.unknown), ["baseq2/pak1.pak", "gfx.wad", "letter.pdf", "unknown/pak0.pak"])
         with self.assertRaises(PortError):
             self.drop.bring(self.items[0], self.ports)
+
+    def test_doom_mods_as_moddb_packs_them(self):
+        pk3, text = zip_of({"decorate.txt": b"actor A {}", "sprites/a.png": b"x"}), {"README.txt": b"hi"}
+        self.put("nashgore.zip", zip_of({"nashgore_lzd.pk3": pk3}))
+        self.put("ChexPatch.zip", zip_of({"cheques-07082020.pk3": pk3, "Old Version/cheques-old.pk3": pk3, **text}))
+        self.put("ashes.zip", zip_of({f: pk3 for f in ("AshesSAMenu.pk3", "AshesAfterglow1_16.pk3", "Ashes2063EnrichedFDPatch.pk3",
+                                                       "Ashes2063Enriched2_23.pk3", "Resources/gzdoom.pk3")} | text))
+        self.put("pirates.zip", zip_of({"Pirates!.wad": wad(b"PWAD", "MAP01"), "credits!.txt": b"hi",
+                                         "GAMEINFO.txt": b'iwad = doom2\nstartuptitle = "Pirate Doom!"'}))
+        self.bring_all()
+        got = {f for f in self.tree(self.doom)}
+        for f in ("nashgore_lzd.pk3", "cheques-07082020.pk3", "AshesSAMenu.pk3", "AshesAfterglow1_16.pk3", "Ashes2063EnrichedFDPatch.pk3",
+                  "Ashes2063Enriched2_23.pk3", "Pirates!.wad"):
+            self.assertIn("mods/" + f, got)
+        self.assertEqual(len(got), 7, "no files of PC engines and no old versions")
+        self.assertEqual(self.tree(self.half), [], "a Doom gameinfo.txt isn't a Half-Life mod")
+        self.doom.rescan()
+        self.assertEqual(self.doom.game("ashes1")["missing"], ["wads/freedoom2.wad"])
+
+    def test_big_files_in_a_zip_are_unpacked_once(self):
+        noise = os.urandom(3 << 20)
+        inner = zip_of({"decorate.txt": b"x", "a.lmp": noise, "maps/z.wad": b"y"})
+        self.put("big.zip", zip_of({"big.pk3": inner}))
+        source = Source("big.pk3", len(inner), self.drop.path / "big.zip", "big.pk3")
+        for at, length in ((0, 32), (len(inner) - 50, 50), (len(inner) - (1 << 20) - 7, 100), (5, 2000), (len(inner), 1), (0, -1)):
+            with source.open() as f:
+                f.read(3)
+                f.seek(at)
+                self.assertEqual(f.read(length), inner[at:] if length < 0 else inner[at:at + length], (at, length))
+        self.scan()
+        with mock.patch("zipfile.ZipExtFile.seek", side_effect=AssertionError("unpacked again")):
+            with source.open() as f, zipfile.ZipFile(f) as z:
+                self.assertEqual(len(z.namelist()), 3)
+        self.put("other.zip", zip_of({"other.pk3": inner[:-1] + b"x", "a.pk3": inner}))
+        self.scan()
+        opened, real = [], self.drop._open_zip
+        with mock.patch.object(self.drop, "_open_zip", side_effect=lambda s, ports: opened.append(s.name) or real(s, ports)):
+            self.drop.bring(next(i for i in self.items if i.archive.name == "big.zip"), self.ports)
+        self.assertEqual(opened, ["big.zip"], "the other zips aren't looked at again")
+        self.assertEqual((self.doom.data / "mods/big.pk3").read_bytes(), inner)
+        self.assertIn("Imported/big.zip", self.left())
+        (self.drop.path / "other.zip").unlink()
+        self.scan()
+        self.assertEqual(files._tails, {}, "forgotten once the zip is gone")
+
+    def test_a_zip_with_something_you_already_have(self):
+        freedoom = wad(b"IWAD", "MAP01")
+        self.put("wads/freedoom2.wad", freedoom, self.doom.data)
+        self.put("ashes.zip", zip_of({"A/AshesSAMenu.pk3": zip_of({"decorate.txt": b"x"}), "A/freedoom2.wad": freedoom}))
+        self.scan()
+        self.assertEqual([i.state for i in self.items], ["new", "have"])
+        for i in self.items:  # as "Import all" does
+            self.drop.bring(i, self.ports)
+        self.assertEqual(self.left(), ["Imported/ashes.zip"])
 
     def test_quake_mod_folder(self):
         self.put("Arcane 1.5/progs.dat", b"code")
@@ -299,6 +356,65 @@ class Recognize(Base):
         self.put("valve/liblist.gam", b'game "Half-Life"')
         self.scan()
         self.assertEqual([i.state for i in self.items if i.port is self.half], ["problem"])
+
+    def doom_3(self, top="Doom 3/", base=None):
+        for i in range(9):
+            self.put(f"{top}base/pak00{i}.pk4", zip_of({"maps/game/mars_city1.map" if not i else f"script/{i}.script": b"x"}), base)
+        self.put(f"{top}d3xp/pak000.pk4", zip_of({"maps/game/erebus1.map": b"x"}), base)
+        self.put(f"{top}d3xp/pak001.pk4", zip_of({"efxs/a.efx": b"x"}), base)
+
+    def test_doom_3_and_its_expansion(self):
+        self.doom_3()
+        for n in ("Doom3.exe", "base/gamex86.dll", "base/DoomConfig.cfg", "base/savegames/a.save", "base/pak399.pk4"):
+            self.put("Doom 3/" + n, zip_of({"a": b"x"}))
+        self.bring_all()
+        self.assertEqual({i.title: i.state for i in self.items}, {"Doom 3": "new", "Resurrection of Evil": "new"})
+        self.assertEqual(self.tree(self.doom3), sorted([f"base/pak00{i}.pk4" for i in range(9)] + ["d3xp/pak000.pk4", "d3xp/pak001.pk4"]))
+        self.assertEqual(len(self.left()), 5)
+        self.assertEqual([g["title"] for g in self.doom3.games if g["missing"]], ["The Lost Mission"])
+        for g, n in (("doom3", "9 files"), ("evil", "2 files")):
+            state, text = check_game(self.doom3, self.doom3.game(g))
+            self.assertEqual(state, "ok")
+            self.assertIn(n, text)
+
+    def test_doom_3_games_are_told_apart_by_their_maps(self):
+        self.put("one/pak000.pk4", zip_of({"maps/game/erebus1.map": b"x"}))
+        self.put("Lost Mission.zip", zip_of({"d3le/lm_pak.pk4": zip_of({"maps/game/le_enpro1.map": b"x"}), "d3le/pak000.pk4": zip_of({"a": b"x"})}))
+        self.bring_all()
+        self.assertEqual(self.tree(self.doom3), ["d3le/lm_pak.pk4", "d3xp/pak000.pk4"])
+
+    def test_not_for_doom3quest(self):
+        self.put("DOOM 3 BFG Edition/base/_common.resources", b"x")
+        self.put("Quake 4/q4base/pak001.pk4", zip_of({"maps/game/a.map": b"x"}))
+        self.put("Prey/base/pak000.pk4", zip_of({"maps/game/roadhouse.map": b"x"}))
+        self.put("coded/a.pk4", zip_of({"binary.conf": b"0", "gamex86.dll": b"x"}))
+        self.put("loose.pk4", zip_of({"def/a.def": b"x"}))
+        self.put("bad/base/pak001.pk4", zip_of({"a": b"x"})[:-9])
+        self.scan()
+        self.assertEqual({i.state for i in self.items}, {"problem"})
+        self.assertEqual({i.title for i in self.items}, {"Doom 3 BFG Edition", "Doom 3 mod: coded", "Doom 3 mod: loose.pk4", "pak001.pk4"})
+        self.assertEqual(sorted(self.unknown), ["Prey/base/pak000.pk4", "Quake 4/q4base/pak001.pk4"])
+
+    def test_doom_3_mods(self):
+        self.put("My mod/a.pk4", zip_of({"def/a.def": b"x"}))
+        self.put("My mod/description.txt", b"Mine")
+        self.put("CDoom/pak400.pk4", zip_of({"binary.conf": b"0"}))
+        self.bring_all()
+        self.assertEqual(self.tree(self.doom3), ["My_mod/a.pk4", "My_mod/description.txt", "cdoom/pak400.pk4"])
+
+    def test_removing_doom_3_keeps_what_is_yours(self):
+        self.doom_3("", self.doom3.data)
+        for n in ("base/pak399.pk4", "base/demo00.pk4", "base/quest3_default.cfg", "config/base/doom3quest.cfg", "saves_v1.3/base/savegames/a.save"):
+            self.put(n, b"x", self.doom3.data)
+        e = {e["title"]: e for e in installed(self.doom3)}
+        self.assertEqual(sorted(e), ["Doom 3", "Resurrection of Evil"])
+        self.assertEqual({x["state"] for x in e.values()}, {"ok"})
+        self.assertEqual(e["Doom 3"]["games"], ["Doom 3", "Resurrection of Evil"])
+        remove(self.doom3, e["Doom 3"]["id"])
+        self.assertEqual([f for f in self.tree(self.doom3) if not f.startswith("d3xp")], ["base/demo00.pk4", "base/pak399.pk4",
+                         "base/quest3_default.cfg", "config/base/doom3quest.cfg", "saves_v1.3/base/savegames/a.save"])
+        self.put("base/pak000.pk4", zip_of({"maps/game/erebus1.map": b"x"}), self.doom3.data)
+        self.assertEqual(check_file(self.doom3, "base/pak000.pk4")[0], "bad")
 
     def test_doom_files(self):
         self.put("doom2.wad", wad(b"IWAD", "MAP01"))

@@ -5,6 +5,7 @@ every Quake game calls its data pak0.pak. Importing never overwrites or deletes:
 the drop folder's Replaced folder, a finished zip to Imported.
 """
 import fnmatch
+import io
 import os
 import re
 import shutil
@@ -192,6 +193,47 @@ def jedi_game(names):
 
 # ---- where files come from ----
 
+TAIL = 1 << 20
+_tails = {}  # the last part of big files inside zips, kept from one look at the drop folder to the next
+
+
+class Member(io.RawIOBase):
+    """A file inside a zip. Archives and WADs have their list of contents at the end, and going there means unpacking
+    everything before it. That happens once; after that the end comes from memory."""
+
+    def __init__(self, f, size, key):
+        self.f, self.size, self.key, self.pos, self.start = f, size, key, 0, max(0, size - TAIL)
+
+    def readable(self):
+        return True
+
+    def seekable(self):
+        return True
+
+    def seek(self, offset, whence=os.SEEK_SET):
+        self.pos = max(0, offset + (0, self.pos, self.size)[whence])
+        return self.pos
+
+    def readinto(self, buffer):
+        tail = _tails.get(self.key)
+        if self.pos >= self.start and (tail is not None or self.f.tell() != self.pos):
+            if tail is None:
+                self.f.seek(self.start)
+                tail = _tails[self.key] = self.f.read()
+            data = tail[self.pos - self.start:][:len(buffer)]
+        else:
+            if self.f.tell() != self.pos:
+                self.f.seek(self.pos)
+            data = self.f.read(len(buffer))
+        buffer[:len(data)] = data
+        self.pos += len(data)
+        return len(data)
+
+    def close(self):
+        self.f.close()
+        super().close()
+
+
 class Source:
     """One file in the drop folder, or one file inside a zip there."""
 
@@ -207,19 +249,32 @@ class Source:
         z = zipfile.ZipFile(self.path)
         f = z.open(self.member)
         z.close()  # the member keeps the file open for as long as it needs it
-        return f
+        st = self.path.stat()
+        return io.BufferedReader(Member(f, self.size, (str(self.path), st.st_mtime_ns, st.st_size, self.member)))
+
+
+_same = set()  # pairs found or made equal, so that big files aren't compared again on every look
+
+
+def _pair(source, target):
+    a, b = source.path.stat(), target.stat()
+    return str(source.path), a.st_mtime_ns, a.st_size, source.member, str(target), b.st_mtime_ns, b.st_size
 
 
 def same(source, target):
     try:
         if target.stat().st_size != source.size:
             return False
+        pair = _pair(source, target)
+        if pair in _same:
+            return True
         with source.open() as a, open(target, "rb") as b:
             while True:
                 x, y = a.read(1 << 20), b.read(1 << 20)
                 if x != y:
                     return False
                 if not x:
+                    _same.add(pair)
                     return True
     except UNREADABLE:
         return False
@@ -345,12 +400,23 @@ def find_quake3(port, pile):
                 pile.take(port, s.name, [(s, f"baseq3/{s.name}")])
 
 
+def for_doom(source):
+    """Doom mods can have a gameinfo.txt as well. Theirs has "name = value" lines."""
+    try:
+        with source.open() as f:
+            return bool(re.search(rb"(?im)^\s*(iwad|load|startup\w+)\s*=", f.read(1 << 16)))
+    except UNREADABLE:
+        return False
+
+
 def find_goldsrc(port, pile):
     """Whole game folders: told apart by their first map, loose or in pak0.pak, because a folder may have any name."""
     first = {f"maps/{g['first_map']}.bsp": g for g in port.spec["games"]}
     for folder in pile.folders():
         inside = {s.low: s for s in pile.within(folder)}
         info, pak = inside.get("liblist.gam") or inside.get("gameinfo.txt"), inside.get("pak0.pak")
+        if info and info.low == "gameinfo.txt" and for_doom(info):
+            info = None
         maps = {f"maps/{s.low}" for f in pile.folders() if f.parent == folder and f.name.lower() == "maps" for s in pile.within(f)}
         if not info and not pak and not maps & set(first):
             continue
@@ -476,6 +542,8 @@ def find_raze(port, pile):
 def find_doom(port, pile):
     known = port.known_files()
     for s in list(pile.left.values()):
+        if s.low in port.spec["skip"]:  # parts of PC engines and old versions that come along in downloads
+            continue
         dest, kind = known.get(s.low), None
         try:
             if s.ext == ".wad":
@@ -500,10 +568,70 @@ def find_doom(port, pile):
         pile.take(port, port.title_of(dest), [(s, dest)])
 
 
+def doom3_game(port, names):
+    """The game a pak000.pk4 belongs to, by its first map."""
+    return next((g for g in port.spec["games"] if g.get("first_map") and f"maps/game/{g['first_map']}.map" in names), None)
+
+
+def find_doom3(port, pile):
+    games = {g["folder"]: g for g in port.spec["games"]}
+    for folder in pile.folders():
+        here = pile.within(folder)
+        bfg = [s for s in here if s.low == "_common.resources"]
+        if bfg:
+            pile.take(port, "Doom 3 BFG Edition", [(s, s.name) for s in bfg], "Doom3Quest can't use the BFG Edition. It needs the original Doom 3.")
+            continue
+        name = folder.name or pile.name
+        low = name.lower()
+        packs = {}
+        for s in here if low not in port.spec["not_ours"] else []:
+            if s.ext != ".pk4" or port.OWN.match(s.low):
+                continue
+            try:
+                with s.open() as f:
+                    packs[s] = {n.lower() for n in zip_names(f)}
+            except UNREADABLE:
+                pile.take(port, s.name, [(s, s.name)], "This file is damaged or incomplete. Copy it again.")
+        if not packs:
+            continue
+        first = next((n for s, n in packs.items() if s.low == "pak000.pk4"), None)
+        game = doom3_game(port, first) if first else None
+        if not game and any(s.low == "lm_pak.pk4" for s in packs):
+            game = games["d3le"]
+            packs = {s: n for s, n in packs.items() if not re.fullmatch(r"pak00\d\.pk4", s.low)}  # the port deletes these
+        if game:
+            pile.take(port, game["title"], [(s, f"{game['folder']}/{s.low}") for s in packs])
+            continue
+        loose = {}  # paks without their pak000.pk4, such as a patch: only when they are exactly the known ones
+        for s in packs:
+            to = next((k.split("/")[0] for k, size in port.spec["sizes"].items() if k.endswith("/" + s.low) and size == s.size), None)
+            if to:
+                loose.setdefault(to, []).append(s)
+        for to, own in loose.items():
+            pile.take(port, f"{games[to]['title']}, part of the files", [(s, f"{to}/{s.low}") for s in own])
+        rest = [s for s in packs if not any(s in own for own in loose.values())]
+        if not rest or loose or low in games or not name and first is not None:
+            continue  # another game's files, such as Prey's, which has a base folder too
+        known = port.spec["mods"].get(low)
+        files = [s for s in (pile.below(folder) if name else rest) if s.ext not in PROGRAMS | {".so", ".dylib"} and not port.OWN.match(s.low)]
+        problem = ""
+        if not name:
+            problem = "Put this mod in a folder with its name."
+        elif not known and any("binary.conf" in packs[s] for s in rest):
+            problem = "This has game code of its own, which only works on a PC. Doom3Quest can't play it."
+        to = known["folder"] if known else re.sub(r"[^A-Za-z0-9_-]", "_", name)
+        pile.take(port, f"Doom 3 mod: {known['title'] if known else name or rest[0].name}",
+                  [(s, f"{to}/{s.rel.relative_to(folder)}") for s in files], problem)
+
+
 FINDERS = {"quake": find_quake, "quake3": find_quake3, "jedi": find_jedi, "raze": find_raze, "doom": find_doom,
-           "goldsrc": find_goldsrc}
+           "goldsrc": find_goldsrc, "doom3": find_doom3}
 # Half-Life first, as it takes whole folders. Doom last: it accepts every WAD and any mod that looks like its own.
-ORDER = ["goldsrc", "quake", "jedi", "quake3", "raze", "doom"]
+ORDER = ["goldsrc", "doom3", "quake", "jedi", "quake3", "raze", "doom"]
+
+
+def _order(port):
+    return ORDER.index(port.spec["style"])
 
 
 class DropFolder:
@@ -534,13 +662,18 @@ class DropFolder:
         newest = max((max(m, c) for *_, m, c in fingerprint), default=0)
         return time.time() - newest / 1e9 < self.settle
 
-    def scan(self, ports):
+    def scan(self, ports, progress=lambda done, total: None):
         """(items, [names nobody recognizes])"""
-        ports = sorted(ports, key=lambda p: ORDER.index(p.spec["style"]))
-        sources = [Source(p.relative_to(self.path).as_posix(), p.stat().st_size, p) for p in self._walk()]
+        ports = sorted(ports, key=_order)
+        sources = [self._source(p) for p in self._walk()]
         doom_files = {n for p in ports if p.spec["style"] == "doom" for n in p.known_files()}
         items, unknown = [], []
-        for s in [s for s in sources if s.ext == ".zip" and s.low not in doom_files]:
+        zips = [s for s in sources if s.ext == ".zip" and s.low not in doom_files]
+        here = {str(s.path) for s in zips}
+        for key in [k for k in _tails if k[0] not in here]:
+            del _tails[key]
+        for n, s in enumerate(zips):
+            progress(n, len(zips))
             pile = self._open_zip(s, ports)
             if pile:
                 sources.remove(s)
@@ -558,6 +691,9 @@ class DropFolder:
             elif i.state != "problem":
                 taken |= dests
         return items, unknown
+
+    def _source(self, path):
+        return Source(path.relative_to(self.path).as_posix(), path.stat().st_size, path)
 
     def _open_zip(self, s, ports):
         """A zip that is itself a Doom mod stays whole; otherwise look for games in it."""
@@ -591,6 +727,8 @@ class DropFolder:
         """Move an item to its port. Every file arrives whole or not at all; the rest stays in the drop folder."""
         if item.problem:
             raise PortError(item.problem)
+        if item.state == "have" and item.archive and not item.archive.exists():
+            return  # the last new file from this zip has already put it away
         port, done = item.port, 0
         targets = [(s, on_disk(port.data, d)) for s, d in item.moves]
         root = port.data.resolve()
@@ -612,8 +750,8 @@ class DropFolder:
                 self._tidy(s.path.parent)
         port.rescan()
         if item.archive:
-            again, _ = self.scan(ports)
-            if all(i.state == "have" for i in again if i.archive == item.archive):
+            again = self._open_zip(self._source(item.archive), sorted(ports, key=_order))  # only this one: the others didn't change
+            if again and all(i.state == "have" for i in again.items):
                 shutil.move(item.archive, self._aside(DONE, item.archive.relative_to(self.path)))
 
     def _place(self, port, s, target):
@@ -631,6 +769,7 @@ class DropFolder:
             if target.exists():
                 shutil.move(target, self._aside(f"{REPLACED}/{port.title}", target.relative_to(port.data)))
             os.replace(part, target)
+            _same.add(_pair(s, target))
         except (zipfile.BadZipFile, zlib.error, NotImplementedError, RuntimeError) as exc:
             raise PortError(f"{s.name} is damaged inside its zip. Copy the zip again.") from exc
         finally:
@@ -756,7 +895,17 @@ def _check_goldsrc(port, name, f, size):
     goldsrc_whole(Path(name).suffix.lower(), f, size)
 
 
-_CHECKS = {"goldsrc": _check_goldsrc, "doom": _check_doom, "quake": _check_quake, "quake3": _check_quake3, "jedi": _check_jedi, "raze": _check_raze}
+def _check_doom3(port, name, f, size):
+    if not name.lower().endswith(".pk4"):
+        return None
+    names = {n.lower() for n in zip_names(f)}
+    game = next((g for g in port.spec["games"] if name.lower() == f"{g['folder']}/pak000.pk4"), None)
+    if game and doom3_game(port, names) is not game:
+        return "bad", f"This isn't the file of {game['title']}"
+
+
+_CHECKS = {"goldsrc": _check_goldsrc, "doom": _check_doom, "quake": _check_quake, "quake3": _check_quake3, "jedi": _check_jedi, "raze": _check_raze,
+           "doom3": _check_doom3}
 
 
 def check_game(port, game):
@@ -820,6 +969,7 @@ def remove(port, entry):
     keep = {port.data / f for f in port.spec.get("folders", [])} | {port.data}
     try:
         for f in known["files"]:
+            port.removing(f)
             (port.data / f).unlink()
             folder = (port.data / f).parent
             while folder not in keep and port.data in folder.parents:

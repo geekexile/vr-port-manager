@@ -72,7 +72,16 @@ FocusScope {
                 font.pixelSize: Theme.small
                 wrapMode: Text.Wrap
             }
+            Text {
+                Layout.fillWidth: true
+                visible: root.game.hasSharpness === false
+                text: "Sharpness is in the game's own VR options."
+                color: Theme.quiet
+                font.pixelSize: Theme.small
+                wrapMode: Text.Wrap
+            }
             RowLayout {
+                visible: root.game.hasSharpness === true
                 Layout.fillWidth: true
                 spacing: 10
                 Text { Layout.fillWidth: true; text: "Sharpness"; color: Theme.text; font.pixelSize: Theme.body }
@@ -156,9 +165,9 @@ FocusScope {
                                     text: mod.title
                                     enabled: mod.present
                                     selected: mod.on
-                                    trailing: !mod.present ? "Not on this Frame" : mod.on ? "On" : "Off"
+                                    trailing: mod.game ? "Open" : !mod.present ? "Not on this Frame" : mod.on ? "On" : "Off"
                                     onActiveFocusChanged: if (activeFocus) flick.reveal(row)
-                                    onClicked: backend.toggleMod(mod.file)
+                                    onClicked: if (mod.game) { flick.contentY = 0; const id = mod.game; root.focusPlay(); backend.open(id) } else backend.toggleMod(mod.file)
                                     Rectangle {
                                         width: 5; height: parent.height - 20; radius: 2
                                         anchors { left: parent.left; leftMargin: 6; verticalCenter: parent.verticalCenter }

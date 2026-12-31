@@ -1,6 +1,6 @@
 """Clicks through the real interface and saves screenshots. Needs PySide6.
-usage: python tests/ui_check.py <QuestZDoom folder> <QuakeQuest folder> <RazeXR folder> <Quake3Quest folder> <JKXR folder> <Lambda1VR folder> <output folder>
-(the first six are only read)"""
+usage: python tests/ui_check.py <QuestZDoom folder> <QuakeQuest folder> <RazeXR folder> <Quake3Quest folder> <JKXR folder> <Lambda1VR folder> <Doom3Quest folder> <output folder>
+(the first seven are only read)"""
 import sys
 import tempfile
 from pathlib import Path
@@ -11,10 +11,10 @@ from PySide6.QtTest import QTest
 import ui_tools
 from ui_tools import check, click, click_at, find, finish, shot  # noqa: F401
 
-doom_data, quake_data, raze_data, quake3_data, jedi_data, half_data, out = map(Path, sys.argv[1:8])
+doom_data, quake_data, raze_data, quake3_data, jedi_data, half_data, doom3_data, out = map(Path, sys.argv[1:9])
 empty = tempfile.TemporaryDirectory()
 backend, state = ui_tools.start({"quakequest": quake_data, "questzdoom": doom_data, "razexr": raze_data,
-                                 "quake3quest": quake3_data, "jkxr": jedi_data, "lambda1vr": half_data}, "questzdoom",
+                                 "quake3quest": quake3_data, "jkxr": jedi_data, "lambda1vr": half_data, "doom3quest": doom3_data}, "questzdoom",
                                 empty.name, out, dry_run=True)
 win = ui_tools.win
 
@@ -37,6 +37,8 @@ def on(title):
     return next(m["on"] for g in backend.detail["modGroups"] for m in g["mods"] if m["title"] == title)
 
 
+find("Voxel Doom").forceActiveFocus()  # scrolls it into view
+QTest.qWait(100)
 click("Voxel Doom")
 check("mod turned off", not on("Voxel Doom"))
 backend.toggleMod("mods/Classic_Weapons.pk3")
@@ -51,6 +53,21 @@ shot("4-message")
 click("OK")
 click("Reset choices")
 check("reset keeps the favourite", backend.detail["supersampling"] == 0.9 and backend.detail["favourite"])
+backend.toggleMod("mods/brutalv21.pk3")
+QTest.qWait(100)
+check("Brutal Doom comes with its weapons", on("Brutal Doom") and on("Brutal Doom VR weapons") and not on("Voxel Doom"))
+shot("3b-doom2-brutal")
+backend.resetGame()
+QTest.qWait(100)
+row = find("Going Down")
+check("a base game lists its map packs", bool(row))
+row.forceActiveFocus()
+QTest.qWait(100)
+shot("3c-doom2-maps")
+QTest.keyClick(win, Qt.Key_Return)
+QTest.qWait(100)
+check("a map pack opens from there", backend.detail["id"] == "goingdown" and find("Play").hasActiveFocus())
+shot("3d-goingdown")
 QTest.keyClick(win, Qt.Key_Escape)
 check("escape goes back", not backend.detail)
 click("Total conversions")
@@ -177,6 +194,24 @@ click("Files")
 QTest.qWait(1500)
 shot("20-lambda1vr-files")
 check("no Half-Life file is marked as wrong", [e["title"] for e in backend.installedFiles if e["problem"]] == [])
+click("All")
+backend.choosePort("doom3quest")
+QTest.qWait(300)
+check("both Doom 3 games are listed", {"Doom 3", "Resurrection of Evil"} <= {g["title"] for g in backend.games if g["ready"]})
+shot("21-doom3quest")
+for game, wanted in (("doom3", "Doom3Quest"), ("evil", "Doom3Quest +set fs_game d3xp")):
+    backend.open(game)
+    QTest.qWait(150)
+    check(f"{game} is complete: {backend.detail['filesText']}", backend.detail["filesOk"])
+    check(f"{game} leaves sharpness to the game", find("+") is None)
+    shot("21-doom3quest-" + game)
+    click("Play")
+    check(f"{game}'s own command", backend.message == wanted)
+    click("OK")
+click("Files")
+QTest.qWait(1500)
+shot("21-doom3quest-files")
+check("no Doom 3 file is marked as wrong", [e["title"] for e in backend.installedFiles if e["problem"]] == [])
 click("All")
 backend.choosePort("questzdoom")
 check("back to the first port", len(backend._in_section("all")) == ready)

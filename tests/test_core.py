@@ -11,7 +11,7 @@ from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-from portmanager import steam  # noqa: E402
+from portmanager import files, steam  # noqa: E402
 from portmanager.port import DoomPort, Port, PortError, State, quote  # noqa: E402
 
 SPEC = json.loads((ROOT / "ports/questzdoom.json").read_text(encoding="utf-8"))
@@ -48,7 +48,10 @@ class Commands(Base):
         self.assertEqual(len(presets), 33)
         for p in presets:
             with self.subTest(p.stem):
-                self.assertEqual(self.command(p.stem), p.read_text().strip())
+                expected = p.read_text().strip()
+                if p.stem in ("tnt", "plutonia"):  # Voxel Doom isn't made for these two
+                    expected = expected.replace("mods/cheello_voxels_v2_1_lzd.pk3 ", "")
+                self.assertEqual(self.command(p.stem), expected)
 
     def test_catalogue_is_consistent(self):
         ids = [g["id"] for g in SPEC["games"]]
@@ -58,6 +61,28 @@ class Commands(Base):
         for g in SPEC["games"]:
             self.assertLessEqual(set(g["mods"]), known)
             self.assertIn(g["group"], groups)
+
+    def test_deathkings_finds_hexen(self):
+        command = self.command("deathkings")
+        self.assertIn("-iwad wads/HEXDD.WAD -file mods/laser", command)
+        self.assertNotIn("HEXEN.WAD", command)
+        self.port.activate(self.command("doom2"))
+        self.assertFalse((self.data / "hexen.wad").exists())
+        for _ in range(2):
+            self.port.activate(command)
+            self.assertTrue((self.data / "hexen.wad").samefile(self.data / "wads/HEXEN.WAD"))
+        entry = next(e for e in files.installed(self.port) if e["id"] == "wads/HEXEN.WAD")
+        self.assertEqual(entry["games"], ["Hexen", "Hexen: Deathkings of the Dark Citadel"])
+        files.remove(self.port, entry["id"])
+        self.assertFalse((self.data / "hexen.wad").exists(), "the space is really free")
+        with self.assertRaisesRegex(PortError, "HEXEN.WAD"):
+            self.command("deathkings")
+
+    def test_a_hexen_of_your_own_is_left_alone(self):
+        self.add("Hexen.wad", b"mine")
+        self.port.activate(self.command("deathkings"))
+        files.remove(self.port, "wads/HEXEN.WAD")
+        self.assertEqual((self.data / "Hexen.wad").read_bytes(), b"mine")
 
     def test_file_names_match_in_any_case(self):
         (self.data / "wads/DOOM2.WAD").rename(self.data / "wads/doom2x")
@@ -84,6 +109,76 @@ class Commands(Base):
         self.assertIn("mods/My mod.pk3", [m["file"] for m in self.port.mods_for(doom)])
         self.state.change(self.port, doom, mods=["mods/laser-sight-0.5.5-vr.pk3", "mods/My mod.pk3"])
         self.assertIn('-file "mods/My mod.pk3" mods/laser-sight-0.5.5-vr.pk3 +logfile', self.command("doom"))
+
+    def toggle(self, game_id, *names):
+        g = self.port.game(game_id)
+        mods = g["mods"]
+        for n in names:
+            mods = self.port.toggled(g, mods, "mods/" + n)
+        return {m.split("/")[1] for m in mods}
+
+    def test_brutal_doom_brings_its_weapons_and_replaces_what_clashes(self):
+        on = self.toggle("scythe2", "brutalv21.pk3")
+        self.assertEqual(on, {"brutalv21.pk3", "BR_VR_Quest_RC2.zip", "laser-sight-0.5.5-vr.pk3", "Ultimate-Cheat-Menu.zip"})
+        on = self.toggle("scythe2", "BR_TactiCool_Replacer.zip")
+        self.assertLessEqual({"brutalv21.pk3", "BR_VR_Quest_RC2.zip", "BR_TactiCool_Replacer.zip"}, on)
+        on = self.toggle("scythe2", "BR_TactiCool_Replacer.zip", "brutalv21.pk3")
+        self.assertFalse({"brutalv21.pk3", "BR_VR_Quest_RC2.zip", "BR_TactiCool_Replacer.zip"} & on)
+        on = self.toggle("scythe2", "brutalv21.pk3", "WeaponsForVR.pk3")
+        self.assertFalse({"brutalv21.pk3", "BR_VR_Quest_RC2.zip"} & on)
+        on = self.toggle("scythe2", "brutalv21.pk3", "meatgrinderV2C.pk3")
+        self.assertIn("BR_VR_MeatGrinder.zip", on)
+        self.assertFalse({"brutalv21.pk3", "BR_VR_Quest_RC2.zip"} & on)
+
+    def test_no_choice_leads_to_a_clash(self):
+        """Every mod switched on after every other one, in every game."""
+        for g in self.port.games:
+            offered = [m["file"] for m in self.port.mods_for(g)]
+            starts = [self.port.usable(g, g["mods"])] + [self.port.toggled(g, [], a) for a in offered]
+            for mods in starts + [self.port.toggled(g, s, b) for s in starts for b in offered if b not in s]:
+                known = [self.port._known(f) for f in [*g["files"], *mods]]
+                clashes = [(a["title"], b["title"]) for a in known for b in known if "title" in a and "title" in b and self.port.clash(a, b)]
+                self.assertEqual(clashes, [], g["id"])
+                self.assertEqual(self.port.usable(g, mods), mods)
+
+    def test_a_clash_saved_earlier_does_not_reach_the_engine(self):
+        """Both define bd_bloodamount, and the engine quits on that. The one chosen last stays."""
+        gore, brutal = "mods/sm4BBgorev3.pk3", "mods/brutalv21.pk3"
+        for mods, stays, goes in (([gore, brutal], brutal, gore), ([brutal, gore], gore, brutal)):
+            self.state.change(self.port, self.port.game("chex3"), mods=mods)
+            self.assertIn(stays, self.command("chex3"))
+            self.assertNotIn(goes, self.command("chex3"))
+
+    def test_mods_that_do_not_fit_stay_out(self):
+        voxels = "mods/cheello_voxels_v2_1_lzd.pk3"
+        for game, fits in {"doom": True, "freedoom2": True, "tnt": False, "plutonia": False, "brutal": False, "heretic": False}.items():
+            g = self.port.game(game)
+            self.assertEqual(voxels in [m["file"] for m in self.port.mods_for(g)], fits, game)
+            self.state.change(self.port, g, mods=[voxels])  # chosen before the rules were known
+            self.assertEqual("cheello" in self.command(game), fits, game)
+        g = self.port.game("doom2")
+        self.state.change(self.port, g, mods=["mods/BR_VR_Quest_RC2.zip"])
+        self.assertNotIn("BR_VR", self.command("doom2"), "weapons without the mod they belong to")
+
+    def test_base_game_lists_what_starts_from_it(self):
+        titles = {i: [g["id"] for g in self.port.add_ons(self.port.game(i))] for i in ("doom", "doom2", "freedoom2", "heretic", "scythe2")}
+        self.assertEqual(titles["doom"], ["sigil", "sigil2", "mapsofchaos1", "dtwid"])
+        self.assertIn("goingdown", titles["doom2"])
+        self.assertEqual(titles["freedoom2"], ["ashes1", "ashes2", "ashes3"])
+        self.assertEqual(titles["heretic"] + titles["scythe2"], [])
+        (self.data / "mods/gd.wad").unlink()
+        self.port.rescan()
+        self.assertNotIn("goingdown", [g["id"] for g in self.port.add_ons(self.port.game("doom2"))])
+
+    def test_rules_name_things_that_exist(self):
+        files_ = {m["file"] for m in SPEC["mods"]}
+        groups = {m.get("only_one") for m in SPEC["mods"]}
+        game_files = {f for g in SPEC["games"] for f in g["files"]}
+        places = {"any"} | {g[k] for g in SPEC["games"] for k in ("id", "family", "iwad")}
+        for m in SPEC["mods"]:
+            self.assertLessEqual(set(m["for"]) | set(m.get("not", [])), places, m["title"])
+            self.assertLessEqual(set(m.get("clashes", [])), files_ | groups | game_files, m["title"])
+            self.assertLessEqual({m.get("needs", m["file"]), *m.get("brings", [])}, files_, m["title"])
 
     def test_game_files_are_not_offered_as_mods(self):
         offered = {m["file"] for m in self.port.mods_for(self.port.game("doom2"))}
@@ -295,6 +390,58 @@ class GoldSrc(unittest.TestCase):
         self.add("Azure/liblist.gam", "Azure/maps/one.bsp", "bad name/liblist.gam", "bad name/maps/one.bsp", "nothing/readme.txt", "empty/liblist.gam")
         self.assertEqual([g["title"] for g in self.port.games if g["group"] == "found"], ["Azure", "bad name"])
         self.assertEqual(self.command("folder:Azure"), "xash3d -game Azure")
+        with self.assertRaisesRegex(PortError, "bad name"):
+            self.command("folder:bad name")
+
+
+class Doom3(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.data = Path(tmp.name) / "Doom3Quest"
+        self.add(*(f"base/pak00{i}.pk4" for i in range(9)), "base/pak399.pk4", "base/demo00.pk4", "d3xp/pak000.pk4", "d3xp/Pak001.pk4",
+                 "config/base/doom3quest.cfg", "saves_v1.3/base/savegames/a.save")
+        self.port = Port.load(ROOT / "ports/doom3quest.json", data=self.data)
+
+    def add(self, *names):
+        for n in names:
+            (self.data / n).parent.mkdir(parents=True, exist_ok=True)
+            (self.data / n).write_bytes(b"x")
+        if hasattr(self, "port"):
+            self.port.rescan()
+
+    def command(self, game_id, **choices):
+        return self.port.command(self.port.game(game_id), {**self.port.spec["defaults"], **choices})
+
+    def test_the_games(self):
+        self.assertEqual(self.command("doom3", supersampling=1.4, msaa=4), "Doom3Quest", "the game keeps its own picture settings")
+        self.assertEqual(self.command("evil"), "Doom3Quest +set fs_game d3xp")
+        with self.assertRaisesRegex(PortError, "lm_pak.pk4"):
+            self.command("lostmission")
+        self.add("d3le/lm_pak.pk4", "d3le/pak399lm.pk4")
+        self.assertEqual(self.command("lostmission"), "Doom3Quest +set fs_game d3le +set fs_game_base d3xp")
+
+    def test_what_a_game_needs_from_the_others(self):
+        self.add("d3le/lm_pak.pk4")
+        (self.data / "d3xp/pak000.pk4").unlink()
+        self.port.rescan()
+        self.assertEqual(self.port.game("doom3")["missing"], [])
+        self.assertEqual(self.port.game("lostmission")["missing"], ["d3xp/pak000.pk4"])
+        (self.data / "base/pak008.pk4").unlink()
+        self.port.rescan()
+        self.assertEqual(self.port.game("evil")["missing"], ["base/pak008.pk4", "d3xp/pak000.pk4"])
+
+    def test_only_the_demo(self):
+        for i in range(9):
+            (self.data / f"base/pak00{i}.pk4").unlink()
+        self.port.rescan()
+        self.assertEqual(len(self.port.game("doom3")["missing"]), 9)
+
+    def test_mod_folders(self):
+        self.add("cdoom/pak400.pk4", "cdoom/pak399cd.pk4", "MyMod/a.pk4", "bad name/a.pk4", "tfphobos/pak399tfp.pk4", "notes/readme.txt")
+        self.assertEqual({g["title"] for g in self.port.games if g["group"] == "found"}, {"Classic Doom 3", "MyMod", "bad name"})
+        self.assertEqual(self.command("folder:cdoom"), "Doom3Quest +set fs_game cdoom")
+        self.assertEqual(self.command("folder:MyMod"), "Doom3Quest +set fs_game MyMod +set fs_game_base d3xp")
         with self.assertRaisesRegex(PortError, "bad name"):
             self.command("folder:bad name")
 

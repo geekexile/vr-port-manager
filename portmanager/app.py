@@ -38,6 +38,7 @@ class Backend(QObject):
         self._confirm = ("", "", None)
         self._items, self._unknown, self._seen = [], [], None
         self._waiting = False
+        self._checking = "Looking through the drop folder."
         self._installed = None
         self._games = []
         self._finished.connect(self._back_here, Qt.ConnectionType.QueuedConnection)
@@ -144,15 +145,18 @@ class Backend(QObject):
             return {}
         g = self._game()
         s = self.state.settings(self.port, g)
-        on = {m.lower() for m in s["mods"]}
+        on = {m.lower() for m in self.port.usable(g, s["mods"])}
         mods = [{"file": m["file"], "title": m["title"], "kind": m["kind"], "present": m["present"],
                  "on": m["present"] and m["file"].lower() in on} for m in self.port.mods_for(g)]
         kinds = list(dict.fromkeys(m["kind"] for m in mods))
+        links = [{"file": "", "game": a["id"], "title": a["title"], "present": True, "on": False} for a in self.port.add_ons(g)]
         state, text = ("", "") if g["missing"] else files.check_game(self.port, g)
         return {**self._card(g), "favourite": self.state.favourite(self.port, g), "note": self.port.note(g), "missing": g["missing"],
                 "filesOk": state == "ok", "filesText": text,
-                "modGroups": [{"title": k, "mods": [m for m in mods if m["kind"] == k]} for k in kinds],
+                "modGroups": [{"title": k, "mods": [m for m in mods if m["kind"] == k]} for k in kinds] + (
+                    [{"title": "Map packs and conversions", "mods": links}] if links else []),
                 "supersampling": s["supersampling"], "msaa": s["msaa"], "hasMsaa": "msaa" in self.port.settings,
+                "hasSharpness": "supersampling" in self.port.settings,
                 "customised": self.state.customised(self.port, g)}
 
     @Slot(str)
@@ -168,17 +172,7 @@ class Backend(QObject):
     @Slot(str)
     def toggleMod(self, file):
         g = self._game()
-        mods = self.state.settings(self.port, g)["mods"]
-        have = {m.lower() for m in mods}
-        if file.lower() in have:
-            mods = [m for m in mods if m.lower() != file.lower()]
-        else:
-            known = {m["file"].lower(): m for m in self.port.spec["mods"]}
-            rival = known.get(file.lower(), {}).get("only_one")
-            if rival:  # two weapon packs replace the same weapons: turning one on turns the other off
-                mods = [m for m in mods if known.get(m.lower(), {}).get("only_one") != rival]
-            mods.append(file)
-        self._change(mods=mods)
+        self._change(mods=self.port.toggled(g, self.state.settings(self.port, g)["mods"], file))
 
     @Slot(int)
     def stepSharpness(self, steps):
@@ -293,13 +287,23 @@ class Backend(QObject):
         if waiting or seen == self._seen:
             return
         self._seen = seen
+        self._check(0, 0)
+
+        def progress(done, total):
+            self._finished.emit(lambda: self._check(done, total))
 
         def show(result, error):
+            self._checking = ""
             self._items, self._unknown = result or ([], [])
             if error:
                 self._say(f"The drop folder couldn't be read: {error}")
             self.filesChanged.emit()
-        self._work(lambda: self.drop.scan(self.all_ports), show)
+        self._work(lambda: self.drop.scan(self.all_ports, progress), show)
+
+    def _check(self, done, total):
+        self._checking = "Looking through the drop folder." + (
+            f" Zip {done + 1} of {total}; big ones take a moment." if total else "")
+        self.filesChanged.emit()
 
     @Property("QVariantMap", notify=filesChanged)
     def dropped(self):
@@ -309,7 +313,7 @@ class Backend(QObject):
                   "text": " · ".join(t for t in (i.port.title, files.readable(i.size), i.problem or texts[i.state]) if t)}
                  for i in self._items]
         names = ", ".join(self._unknown[:6]) + (f" and {len(self._unknown) - 6} more" if len(self._unknown) > 6 else "")
-        return {"folder": str(self.drop.path).replace(str(Path.home()), "~", 1), "items": items, "waiting": self._waiting,
+        return {"folder": str(self.drop.path).replace(str(Path.home()), "~", 1), "items": items, "waiting": self._waiting, "checking": self._checking,
                 "count": sum(i["can"] for i in items), "unknown": names}
 
     @Property("QVariantList", notify=filesChanged)

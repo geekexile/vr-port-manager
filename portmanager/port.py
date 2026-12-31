@@ -128,6 +128,9 @@ class Port:
         """The files to count for a game when it has more than the ones that are asked for; None: just those."""
         return None
 
+    def removing(self, name):
+        """Called before a file is deleted."""
+
     def sets(self):
         """[(title, [files])]: what can be removed, in portions that make sense to a player."""
         raise NotImplementedError
@@ -136,6 +139,14 @@ class Port:
         return [Path(at, n).relative_to(self.data).as_posix() for at, _, names in os.walk(self.data / folder) for n in sorted(names)]
 
     def mods_for(self, game):
+        return []
+
+    def usable(self, game, mods):
+        """The chosen mods that will really load."""
+        return mods
+
+    def add_ons(self, game):
+        """Other entries of the library that start from this game."""
         return []
 
     def note(self, game):
@@ -221,7 +232,26 @@ class DoomPort(Port):
                 for name in self._listdir(folder) if Path(name).suffix.lower() in GAME_EXT}
 
     def needs(self, game):
-        return [game["iwad"], *game["files"]]
+        return [game["iwad"], *([game["beside"]] if "beside" in game else []), *game["files"]]
+
+    def twin(self, name):
+        """A second name for a base game, in the only folder where the engine looks for the game an expansion belongs to."""
+        return self.data / Path(name).name.lower()
+
+    def activate(self, command):
+        args = {a.lower() for a in command.split()}
+        for g in self.spec["games"]:
+            if "beside" in g and g["iwad"].lower() in args and self.resolve(g["beside"]):
+                name = self.resolve(g["beside"])
+                if not on_disk(self.data, self.twin(name).name).exists():
+                    os.link(self.data / name, self.twin(name))  # takes no room
+        super().activate(command)
+
+    def removing(self, name):
+        twin = self.twin(name)
+        if name.lower() in {g["beside"].lower() for g in self.spec["games"] if "beside" in g} \
+                and twin.exists() and twin.samefile(self.data / name):
+            twin.unlink()
 
     def known_files(self):
         """{lower-case file name: its place} for every file in the catalogue."""
@@ -264,14 +294,66 @@ class DoomPort(Port):
                         "note": "Found in your wads folder. VR Port Manager doesn't know this one, so it may need extra files."})
         return out
 
+    def _known(self, name):
+        return next((m for m in self.spec["mods"] if m["file"].lower() == name.lower()), {"file": name})
+
+    @staticmethod
+    def clash(a, b):
+        """Two mods that replace the same things. "clashes" names files or whole "only_one" groups."""
+        if a["file"].lower() == b["file"].lower():
+            return False
+        return bool(a.get("only_one") and a.get("only_one") == b.get("only_one")) or any(
+            y["file"] in x.get("clashes", []) or y.get("only_one") in x.get("clashes", []) for x, y in ((a, b), (b, a)))
+
+    def fits(self, mod, game):
+        """Whether a known mod is made for a game. "for" and "not" name families, games or base games."""
+        kinds = {"any", game["family"], game["id"], game["iwad"]}
+        own = [f.lower() for f in game["files"]]
+        return bool(kinds & set(mod["for"])) and not kinds & set(mod.get("not", [])) and mod["file"].lower() not in own \
+            and not any(self.clash(mod, self._known(f)) for f in own)
+
+    def usable(self, game, mods):
+        """Without the ones that don't fit the game, that need another mod that is off or gone, or that clash with
+        one chosen later: the engine quits when two mods define the same setting."""
+        known = {m["file"].lower() for m in self.spec["mods"]}
+        mods = [m for m in mods if self.resolve(m) and (m.lower() not in known or self.fits(self._known(m), game))]
+        mods = self._with_needs(game, mods)
+        kept = []
+        for m in reversed(mods):
+            if not any(self.clash(self._known(m), self._known(k)) for k in kept):
+                kept.insert(0, m)
+        return self._with_needs(game, kept)
+
+    def _with_needs(self, game, mods):
+        while True:
+            on = {f.lower() for f in [*mods, *game["files"]]}
+            kept = [m for m in mods if self._known(m).get("needs", m).lower() in on]
+            if kept == mods:
+                return mods
+            mods = kept
+
+    def toggled(self, game, mods, name):
+        """The chosen mods after switching one: what clashes with it goes off, what belongs to it comes along."""
+        mods = self.usable(game, mods)
+        if name.lower() in {m.lower() for m in mods}:
+            return self.usable(game, [m for m in mods if m.lower() != name.lower()])
+        new = [name]
+        for n in new:  # grows while it runs
+            m = self._known(n)
+            new += [f for f in [m.get("needs"), *m.get("brings", [])] if f and f not in new and self.resolve(f)]
+        kept = [m for m in mods if m not in new and not any(self.clash(self._known(m), self._known(n)) for n in new)]
+        return self.usable(game, kept + new)
+
+    def add_ons(self, game):
+        """The map packs and conversions on this Frame that start from this base game."""
+        if game["files"] or game["group"] == "found":
+            return []
+        return [g for g in self.games if g["files"] and g["iwad"] == game["iwad"] and g["id"] != game["id"] and not g["missing"]]
+
     def mods_for(self, game):
         """Mods to offer for a game: the ones made for it first, then every file nobody knows."""
         defaults = {m.lower() for m in game["mods"]}
-        out = []
-        for m in self.spec["mods"]:
-            path = m["file"].lower()
-            if path in defaults or "any" in m["for"] or game["family"] in m["for"]:
-                out.append({**m, "present": bool(self.resolve(path))})
+        out = [{**m, "present": bool(self.resolve(m["file"]))} for m in self.spec["mods"] if self.fits(m, game)]
         used = self._claimed()
         for key, name in self.files.items():
             if key.startswith("mods/") and key not in used:
@@ -280,18 +362,18 @@ class DoomPort(Port):
         return [m for m in out if m["present"] or m["file"].lower() in defaults]
 
     def load_order(self, chosen):
-        """Catalogue order, with unknown files after the known mods and before the tools (laser sight, cheats)."""
+        """Catalogue order, with unknown files after the known mods and before the tools (laser sight, cheats, weapon wheel)."""
         rank = {m["file"].lower(): i for i, m in enumerate(self.spec["mods"])}
-        tools = {t.lower() for t in self.spec["default_tools"]}
+        tools = {m["file"].lower() for m in self.spec["mods"] if m["kind"] == "Tools"}
         return sorted(chosen, key=lambda f: (f.lower() in tools, rank.get(f.lower(), 9999), f.lower()))
 
     def command(self, game, settings):
         self._check(game)
-        mods = [self.resolve(m) for m in self.load_order(settings["mods"])]
+        mods = [self.resolve(m) for m in self.load_order(self.usable(game, settings["mods"]))]
         args = [self.spec["program"], "--supersampling", f"{settings['supersampling']:g}",
                 "--msaa", str(settings["msaa"])]
         args += ["-iwad", self.resolve(game["iwad"])]
-        files = [self.resolve(f) for f in game["files"]] + [m for m in mods if m]
+        files = [self.resolve(f) for f in game["files"]] + mods
         if files:
             args += ["-file", *files]
         return self._join(args + self.spec["tail"])
@@ -634,7 +716,69 @@ class GoldSrcPort(Port):
         return self._join([self.spec["program"], *self._quality(settings), "-game", folder])
 
 
-STYLES = {"doom": DoomPort, "quake": QuakePort, "quake3": Quake3Port, "jedi": JediPort, "raze": RazePort, "goldsrc": GoldSrcPort}
+class Doom3Port(Port):
+    """Doom3Quest: Doom 3 in base, and every other game in a folder next to it, picked with fs_game.
+
+    Sharpness and smooth edges are in the game's own VR menu, which remembers them, so nothing is passed for them.
+    """
+
+    BASE = "base"
+    OWN = re.compile(r"(pak399\w*\.pk4|demo0\d\.pk4|quest\d_default\.cfg)$", re.I)  # the port puts these there at every start
+    KEPT = re.compile(r"[^/]+\.(cfg|spec)$", re.I)
+
+    def _index(self):
+        return {f"{folder}/{n}".lower(): f"{folder}/{n}" for folder in self._listdir() if (self.data / folder).is_dir()
+                for n in self._listdir(folder) if n.lower().endswith(".pk4") and not self.OWN.match(n)}
+
+    def _needs_of(self, folder):
+        return next(g["files"] for g in self.spec["games"] if g["folder"] == folder)
+
+    def needs(self, game):
+        """Every game reads Doom 3's own files; some also those of Resurrection of Evil."""
+        names = [] if game["folder"] == self.BASE else [*self._needs_of(self.BASE)]
+        return names + (self._needs_of("d3xp") if game.get("expansion") else []) + game["files"]
+
+    def whole(self, game):
+        return self._data_of(game["folder"])
+
+    def _data_of(self, folder):
+        there = next((d for d in self._listdir() if d.lower() == folder.lower()), folder)
+        return [f for f in self._walk(there) if not self.OWN.match(f.rpartition("/")[2]) and not self.KEPT.match(f.partition("/")[2])]
+
+    def _found_games(self):
+        out, own = [], {g["folder"] for g in self.spec["games"]}
+        for folder in self._listdir():
+            low = folder.lower()
+            packs = [n for k, n in self.files.items() if k.startswith(low + "/")]
+            if low in own or not packs:
+                continue
+            known = self.spec["mods"].get(low, {})
+            out.append({"id": "folder:" + folder, "title": known.get("title", folder), "group": "found", "folder": folder, "files": packs[:1],
+                        "mods": [], "art": "", "expansion": known.get("expansion", False), "alone": known.get("alone", False),
+                        "note": "Doom3Quest has support for this one, but it hasn't been tried on the Frame yet." if known else
+                                "A mod folder on your Frame. Doom3Quest runs it with its own game code, so a mod that changes "
+                                "the rules may not play as intended."})
+        return out
+
+    def sets(self):
+        return [(g["title"], self._data_of(g["folder"])) for g in self.spec["games"]] \
+            + [(f"Mod: {g['title']}", self._data_of(g["folder"])) for g in self._found_games()]
+
+    def command(self, game, settings):
+        self._check(game)
+        folder = game["folder"]
+        if folder == self.BASE:
+            return self.spec["program"]
+        if not re.fullmatch(r"[\w-]+", folder, re.ASCII):
+            raise PortError(f"Doom3Quest can't load a folder named {folder}. Rename it with only letters, digits, - and _.")
+        args = [self.spec["program"], "+set", "fs_game", folder]
+        if folder != "d3xp" and not game.get("alone"):  # as the mod menu in the game does
+            args += ["+set", "fs_game_base", "d3xp"]
+        return self._join(args)
+
+
+STYLES = {"doom": DoomPort, "quake": QuakePort, "quake3": Quake3Port, "jedi": JediPort, "raze": RazePort, "goldsrc": GoldSrcPort,
+          "doom3": Doom3Port}
 
 
 class State:

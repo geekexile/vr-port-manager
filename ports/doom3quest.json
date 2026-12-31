@@ -1,0 +1,105 @@
+{
+ "id": "doom3quest",
+ "title": "Doom3Quest",
+ "package": "com.drbeef.doom3quest",
+ "folder": "Doom3Quest",
+ "style": "doom3",
+ "program": "Doom3Quest",
+ "groups": [
+  {
+   "id": "games",
+   "title": "Games"
+  },
+  {
+   "id": "found",
+   "title": "Mods on this Frame"
+  }
+ ],
+ "settings": [],
+ "defaults": {
+  "supersampling": 1.1,
+  "msaa": 1
+ },
+ "games": [
+  {
+   "id": "doom3",
+   "title": "Doom 3",
+   "group": "games",
+   "folder": "base",
+   "first_map": "mars_city1",
+   "files": [
+    "base/pak000.pk4",
+    "base/pak001.pk4",
+    "base/pak002.pk4",
+    "base/pak003.pk4",
+    "base/pak004.pk4",
+    "base/pak005.pk4",
+    "base/pak006.pk4",
+    "base/pak007.pk4",
+    "base/pak008.pk4"
+   ],
+   "art": "@port",
+   "note": ""
+  },
+  {
+   "id": "evil",
+   "title": "Resurrection of Evil",
+   "group": "games",
+   "folder": "d3xp",
+   "first_map": "erebus1",
+   "files": [
+    "d3xp/pak000.pk4",
+    "d3xp/pak001.pk4"
+   ],
+   "art": "",
+   "note": ""
+  },
+  {
+   "id": "lostmission",
+   "title": "The Lost Mission",
+   "group": "games",
+   "folder": "d3le",
+   "expansion": true,
+   "files": [
+    "d3le/lm_pak.pk4"
+   ],
+   "art": "",
+   "note": "Not tried on the Frame yet. It needs a version made for the original Doom 3, not the files of the BFG Edition."
+  }
+ ],
+ "mods": {
+  "cdoom": {
+   "folder": "cdoom",
+   "title": "Classic Doom 3",
+   "alone": true
+  },
+  "doom_ii_for_doom_3_unofficial": {
+   "folder": "Doom_II_for_Doom_3_unofficial",
+   "title": "Doom II for Doom 3",
+   "alone": true
+  },
+  "tfphobos": {
+   "folder": "tfphobos",
+   "title": "Phobos",
+   "expansion": true
+  }
+ },
+ "sizes": {
+  "base/pak001.pk4": 229649726,
+  "base/pak002.pk4": 416937674,
+  "base/pak003.pk4": 317590154,
+  "base/pak004.pk4": 237752384,
+  "base/pak005.pk4": 552334,
+  "base/pak006.pk4": 218751,
+  "base/pak007.pk4": 192031,
+  "base/pak008.pk4": 12243,
+  "d3xp/pak001.pk4": 99336
+ },
+ "not_ours": [
+  "q4base",
+  "q4mp"
+ ],
+ "folders": [
+  "base"
+ ]
+}
