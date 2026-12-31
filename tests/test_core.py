@@ -5,6 +5,7 @@ import struct
 import sys
 import tempfile
 import unittest
+import zipfile
 from pathlib import Path
 from unittest import mock
 
@@ -198,6 +199,66 @@ class Quake3(unittest.TestCase):
         self.assertEqual({g["title"] for g in self.port.games if g["group"] == "found"}, {"LvL Pack: The cream", "my mod+", "Own"})
         self.assertIn("+set fs_game lvl +set", self.command("folder:lvl"))
         self.assertIn('+set fs_game "my mod+" +set', self.command("folder:my mod+"))
+
+
+class Jedi(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.data = Path(tmp.name) / "JKXR"
+        for g in ("JK2", "JK3"):
+            for n in ("assets0.pk3", "Assets1.pk3", "assets2.pk3"):
+                self.add(f"{g}/base/{n}")
+        self.port = Port.load(ROOT / "ports/jkxr.json", data=self.data)
+
+    def add(self, name, *inside):
+        p = self.data / name
+        p.parent.mkdir(parents=True, exist_ok=True)
+        with zipfile.ZipFile(p, "w") as z:
+            for n in inside:
+                z.writestr(n, b"x")
+        if hasattr(self, "port"):
+            self.port.rescan()
+
+    def command(self, game_id, **choices):
+        return self.port.command(self.port.game(game_id), {**self.port.spec["defaults"], **choices})
+
+    def test_both_games(self):
+        self.assertEqual(self.command("outcast"), "jo +set fs_homepath /sdcard/JKXR/JK2 +set vr_super_sampling 1")
+        self.assertEqual(self.command("academy", supersampling=1.2), "ja +set fs_homepath /sdcard/JKXR/JK3 +set vr_super_sampling 1.2")
+        self.assertEqual(self.port.note(self.port.game("outcast")), "")
+        (self.data / "JK2/base/assets2.pk3").unlink()
+        (self.data / "JK3/base/assets0.pk3").unlink()
+        self.port.rescan()
+        self.assertIn("patch", self.port.note(self.port.game("outcast")))
+        with self.assertRaisesRegex(PortError, "JK3/base/assets0.pk3"):
+            self.command("academy")
+
+    def test_mods_stay_in_their_nested_folders(self):
+        n = "nemesisofkatarn"
+        self.add(f"JK2/{n}/{n}/{n}/{n}.pk3", "maps/bespinlevel1.bsp", "maps/b.bsp", "ui/newgame.menu")
+        self.add("JK3/DarkForcesConversionMod/DarkForcesConversionMod/DFmod.pk3", "maps/secbase.bsp", "ui/dfmain.menu")
+        self.assertEqual(self.command(f"folder:JK2/{n}/{n}/{n}"),
+                         f"jo +set fs_homepath /sdcard/JKXR/JK2/{n}/{n} +set fs_game {n} +set vr_super_sampling 1")
+        self.assertEqual(self.command("folder:JK3/DarkForcesConversionMod/DarkForcesConversionMod"),
+                         "ja +set fs_homepath /sdcard/JKXR/JK3/DarkForcesConversionMod +set fs_game DarkForcesConversionMod +set vr_super_sampling 1")
+        self.assertEqual({g["title"] for g in self.port.games if g["group"] == "found"}, {"Nemesis of Katarn", "Dark Forces"})
+
+    def test_a_mod_without_a_menu_starts_in_its_map(self):
+        self.add("JK2/TheLadder/l.pk3", "maps/ladder.bsp", "maps/other.bsp")
+        self.add("JK3/my mod/m.pk3", "maps/one.bsp", "maps/mp/duel.bsp")
+        self.add("JK3/two/m.pk3", "maps/one.bsp", "maps/two.bsp")
+        self.assertTrue(self.command("folder:JK2/TheLadder").endswith(" +map ladder"))
+        self.assertIn('+set fs_game "my mod" ', self.command("folder:JK3/my mod"))
+        self.assertTrue(self.command("folder:JK3/my mod").endswith(" +map one"))
+        self.assertNotIn("+map", self.command("folder:JK3/two"))
+
+    def test_a_folder_name_that_would_start_the_other_game(self):
+        self.add("JK2/ninja/m.pk3", "maps/one.bsp")
+        self.add("JK3/ninja/m.pk3", "maps/one.bsp")
+        with self.assertRaisesRegex(PortError, "ninja"):
+            self.command("folder:JK2/ninja")
+        self.assertIn("fs_game ninja", self.command("folder:JK3/ninja"))
 
 
 class Raze(unittest.TestCase):

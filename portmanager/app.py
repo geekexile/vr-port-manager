@@ -314,13 +314,8 @@ class Backend(QObject):
 
     @Property("QVariantList", notify=filesChanged)
     def installedFiles(self):
-        if self._installed is None:
-            try:
-                self._installed = files.installed(self.port)
-            except OSError:
-                self._installed = []
         out = []
-        for e in self._installed:
+        for e in self._on_frame():
             name = e["files"][0] if len(e["files"]) == 1 else f"{len(e['files'])} files"
             used = [g for g in e["games"] if g != e["title"] and not e["title"].endswith(": " + g)]
             used = "Used by " + ", ".join(used[:3]) + (f" and {len(used) - 3} more" if len(used) > 3 else "") if used else ""
@@ -331,8 +326,16 @@ class Backend(QObject):
 
     @Property(str, notify=filesChanged)
     def installedSize(self):
-        self.installedFiles
-        return files.readable(sum(e["size"] for e in self._installed))
+        return files.readable(sum(e["size"] for e in self._on_frame()))
+
+    def _on_frame(self):
+        """What is installed for this port, looked up once until something changes."""
+        if self._installed is None:
+            try:
+                self._installed = files.installed(self.port)
+            except OSError:
+                self._installed = []
+        return self._installed
 
     def _import(self, items):
         try:

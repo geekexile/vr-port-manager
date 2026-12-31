@@ -1,4 +1,4 @@
-"""A port (QuestZDoom, QuakeQuest, RazeXR, Quake3Quest): its catalogue, its files on the Frame and its command line.
+"""A port (QuestZDoom, QuakeQuest, RazeXR, Quake3Quest, JKXR): its catalogue, its files on the Frame and its command line.
 
 Everything specific to one port lives in ports/<id>.json. No Qt in here, so all of it can be tested anywhere.
 """
@@ -7,6 +7,7 @@ import os
 import re
 import stat
 import tempfile
+import zipfile
 from pathlib import Path, PurePosixPath
 
 GAME_EXT = {".wad", ".pk3", ".pk7", ".ipk3", ".ipk7", ".zip"}
@@ -42,7 +43,7 @@ def write_atomic(path, text):
     """Replace a file in one step and keep its permissions (the engine reads it from inside a container)."""
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    mode = stat.S_IMODE(path.stat().st_mode) if path.exists() else 0o664
+    mode = stat.S_IMODE(path.stat().st_mode) if path.exists() else 0o640
     fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=path.name + ".")
     try:
         with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as f:
@@ -400,6 +401,116 @@ class Quake3Port(QuakePort):
         return " ".join(f'+set {k} "{v}"' if re.search(r"[\s+]", v) else f"+set {k} {v}" for k, v in values.items())
 
 
+_inside = {}
+
+
+def names_inside(path):
+    """The lower-case names in a PK3, remembered because this is asked on every look at the folder. None: unreadable."""
+    try:
+        st = path.stat()
+        key = (str(path), st.st_size, st.st_mtime_ns)
+        if key not in _inside:
+            with zipfile.ZipFile(path) as z:
+                _inside[key] = [n.lower() for n in z.namelist() if not n.endswith("/")]
+        return _inside[key]
+    except (OSError, zipfile.BadZipFile, ValueError, RuntimeError, NotImplementedError):
+        return None
+
+
+def single_player_maps(names):
+    return [n[5:-4] for n in names if re.match(r"maps/(?!mp/)[^/]+\.bsp$", n)]
+
+
+class JediPort(Port):
+    """JKXR: two games in one port, Jedi Outcast in JK2 and Jedi Academy in JK3, each with a base folder of PK3 files.
+
+    A mod is a folder next to base. It may sit in more folders of the same name, as the Quest helper left them: the
+    engine finds it as long as fs_homepath names the folder around it.
+    """
+
+    def _index(self):
+        return {f.lower(): f for top in self.spec["games_in"] for f in self._walk(top) if f.lower().endswith(".pk3")}
+
+    def mod_folders(self):
+        """The topmost folder with PK3 files in every folder next to base."""
+        tops = {}
+        for f in self.files.values():
+            parts = f.split("/")
+            if len(parts) > 2 and parts[1].lower() != "base":
+                key, at = "/".join(parts[:2]).lower(), f.rpartition("/")[0]
+                if key not in tops or at.count("/") < tops[key].count("/"):
+                    tops[key] = at
+        return list(tops.values())
+
+    def _found_games(self):
+        out = []
+        for folder in self.mod_folders():
+            top, name = folder.split("/")[0], folder.rpartition("/")[2]
+            base = next(g for g in self.spec["games"] if g["top"] == top)
+            known = self.spec["mods"].get(f"{top}/{name}".lower(), {})
+            packs = [f for f in self.files.values() if f.rpartition("/")[0] == folder]
+            names = [n for p in packs for n in names_inside(self.data / p) or []]
+            maps = single_player_maps(names)
+            menu = any(re.match(r"ui/(.*/)?\w*(main|newgame)\.menu$", n) for n in names)
+            start = "" if menu else known.get("map") or (maps[0] if len(maps) == 1 else "")
+            note = [known.get("note") or "A mod folder on your Frame, not tried in JKXR yet."]
+            if start:
+                note.append("It starts right in its first map.")
+            elif not menu:
+                note.append(f"It has no menu of its own, so you get the one of {base['title']}.")
+            note.append(f"Its load list also shows your saved games of {base['title']}; loading one of those takes you to {base['title']}.")
+            out.append({"id": "folder:" + folder, "title": known.get("title", name), "group": "found", "top": top, "folder": folder,
+                        "files": [*base["files"], *packs], "map": start, "mods": [], "art": known.get("art", ""), "note": " ".join(note)})
+        return out
+
+    def art(self, game):
+        path = on_disk(self.data / self.spec["art"], game["art"]) if game["art"] else None
+        return path if path and path.is_file() else self.cover()
+
+    def note(self, game):
+        patch = game.get("patch")
+        return f"{game['note']} {patch['without_it']}".strip() if patch and not self.resolve(patch["file"]) else game["note"]
+
+    def sets(self):
+        out, rest = [], dict(self.files)
+        for g in self.spec["games"]:
+            own = [f for k, f in rest.items() if re.fullmatch(rf"{g['top']}/base/assets[0-5]\.pk3", k, re.I)]
+            out.append((g["title"], own))
+        for g in self._found_games():
+            # saved games, settings and screenshots stay
+            out.append((f"Mod: {g['title']}", [f for f in self._walk(g["folder"])
+                                               if not f.lower().endswith((".sav", ".cfg", ".log", ".jpg", ".tga", ".png"))]))
+        used = {f for _, fs in out for f in fs}
+        for key, f in rest.items():
+            top, _, name = f.rpartition("/")
+            if f not in used and key.split("/")[1] == "base" and name.lower() not in self.spec["own"]:  # the port puts its own back
+                game = next(g["title"] for g in self.spec["games"] if g["top"] == top.split("/")[0])
+                out.append((f"{self.spec['addons'].get(name.lower(), name)} ({game})", [f]))
+        return out
+
+    def command(self, game, settings):
+        self._check(game)
+        top = game["top"]
+        engine = next(g["engine"] for g in self.spec["games"] if g["top"] == top)
+        around, _, name = game.get("folder", f"{top}/").rpartition("/")
+        # Without fs_homepath the engine can't make its save folder and quits when a level loads. The sharpness is always
+        # there because the engine remembers the last one.
+        values = {"fs_homepath": f"/sdcard/{self.spec['folder']}/{around}"}
+        if name:
+            values["fs_game"] = name
+        values["vr_super_sampling"] = f"{settings['supersampling']:g}"
+        start = game.get("map")
+        if start:
+            quote(start)
+        for v in values.values():
+            quote(v)  # refuses quote marks
+        line = " ".join([engine, *(f'+set {k} "{v}"' if re.search(r"[\s+]", v) else f"+set {k} {v}" for k, v in values.items()),
+                         *([f"+map {start}"] if start else [])])
+        if engine != "ja" and "ja" in line:  # the port looks for these two letters anywhere in the line
+            raise PortError(f"JKXR would start Jedi Academy because of the letters \"ja\" in {name}. Rename that folder.")
+        return line
+
+
 class RazePort(Port):
     """RazeXR: every game is a main file in a folder of its own.
 
@@ -449,7 +560,7 @@ class RazePort(Port):
         return self._join([self.spec["program"], *self._quality(settings), *args])
 
 
-STYLES = {"doom": DoomPort, "quake": QuakePort, "quake3": Quake3Port, "raze": RazePort}
+STYLES = {"doom": DoomPort, "quake": QuakePort, "quake3": Quake3Port, "jedi": JediPort, "raze": RazePort}
 
 
 class State:

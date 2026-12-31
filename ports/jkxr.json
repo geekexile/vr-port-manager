@@ -1,0 +1,190 @@
+{
+ "id": "jkxr",
+ "title": "JKXR",
+ "package": "com.drbeef.jkxr",
+ "folder": "JKXR",
+ "style": "jedi",
+ "art": "sprites",
+ "groups": [
+  {
+   "id": "games",
+   "title": "Games"
+  },
+  {
+   "id": "found",
+   "title": "Mods on this Frame"
+  }
+ ],
+ "settings": [
+  "supersampling"
+ ],
+ "defaults": {
+  "supersampling": 1.0,
+  "msaa": 1
+ },
+ "games_in": [
+  "JK2",
+  "JK3"
+ ],
+ "games": [
+  {
+   "id": "outcast",
+   "title": "Jedi Outcast",
+   "group": "games",
+   "engine": "jo",
+   "top": "JK2",
+   "files": [
+    "JK2/base/assets0.pk3",
+    "JK2/base/assets1.pk3"
+   ],
+   "art": "jk2.jpg",
+   "note": "",
+   "patch": {
+    "file": "JK2/base/assets2.pk3",
+    "without_it": "The 1.04 patch is missing: import assets2.pk3 of its base folder too."
+   }
+  },
+  {
+   "id": "academy",
+   "title": "Jedi Academy",
+   "group": "games",
+   "engine": "ja",
+   "top": "JK3",
+   "files": [
+    "JK3/base/assets0.pk3",
+    "JK3/base/assets1.pk3"
+   ],
+   "art": "jk3.jpg",
+   "note": "",
+   "patch": {
+    "file": "JK3/base/assets2.pk3",
+    "without_it": "assets2.pk3 of its base folder is missing. Import it too."
+   }
+  }
+ ],
+ "mods": {
+  "jk2/nemesisofkatarn": {
+   "title": "Nemesis of Katarn",
+   "map": "bespinlevel1",
+   "art": "Nemesis.jpg",
+   "note": "A short campaign for Jedi Outcast."
+  },
+  "jk2/jk2demo": {
+   "title": "Mission on Alzoc III",
+   "map": "demo",
+   "art": "Alzoc.jpg"
+  },
+  "jk2/darkforces": {
+   "title": "Dark Forces Mod (demo)",
+   "map": "secbase",
+   "art": "DarkForces.jpg"
+  },
+  "jk2/thechallenge": {
+   "title": "Challenger in Jedi Valley",
+   "map": "the_challenge",
+   "art": "Challenger.jpg"
+  },
+  "jk2/plotisbrewing": {
+   "title": "A Plot Is Brewing in the Outer Rim",
+   "map": "lev1",
+   "art": "Plot.jpg"
+  },
+  "jk2/narshaddaagain": {
+   "title": "Nar Shaddaa Once Again!",
+   "map": "ns_again",
+   "art": "NarShaddaa.jpg"
+  },
+  "jk2/theladder": {
+   "title": "The Ladder",
+   "map": "ladder",
+   "art": "Ladder.jpg"
+  },
+  "jk2/mainframe": {
+   "title": "Mainframe 2.0",
+   "map": "part_1",
+   "art": "Mainframe.jpg"
+  },
+  "jk2/darkalliance": {
+   "title": "The Dark Alliance",
+   "map": "part_1",
+   "art": "DarkAlliance.jpg"
+  },
+  "jk3/darkforcesconversionmod": {
+   "title": "Dark Forces",
+   "map": "secbase",
+   "art": "DarkForces.jpg",
+   "note": "The first Dark Forces levels, rebuilt for Jedi Academy."
+  },
+  "jk3/movieduels2": {
+   "title": "Movie Duels 2",
+   "art": "movieduels2.jpg"
+  },
+  "jk3/prequelconversionmod": {
+   "title": "Prequel Conversion Mod",
+   "art": "prequel.jpg"
+  },
+  "jk3/zeusladder": {
+   "title": "The Zeus Academy Duel Map",
+   "art": "zeusacademy.jpg"
+  },
+  "jk3/survivalmod2": {
+   "title": "Survival Mod 2: Revenge of the Droids",
+   "art": "revengedroids.jpg"
+  },
+  "jk3/vots": {
+   "title": "The Dark Alliance II",
+   "map": "part_1",
+   "art": "darkalliance2.jpg"
+  },
+  "jk3/deception": {
+   "title": "Deception",
+   "art": "deception.jpg"
+  },
+  "jk3/everedemption": {
+   "title": "Eve of Redemption",
+   "art": "everedemption.jpg"
+  },
+  "jk3/nina": {
+   "title": "Nina Anthology",
+   "art": "nina.jpg"
+  },
+  "jk3/j4dn": {
+   "title": "Battledroid J4DN",
+   "art": "battledroid.jpg"
+  }
+ },
+ "addons": {
+  "expanded_menu.pk3": "Expanded Menu",
+  "assets8_fx.pk3": "JK II FX Mod",
+  "ib-merc_kyle-sp.pk3": "Mercenary Kyle",
+  "hs_imperial.pk3": "Improved Imperial Officer",
+  "gpkyle.pk3": "Leather Jacket Kyle",
+  "episode3blades.pk3": "Episode III lightsaber blades",
+  "ultimatesounds_jk2.pk3": "REAL Sounds",
+  "haps_stormtrooper.pk3": "Improved Stormtrooper",
+  "zzkylebounty.pk3": "Bounty Hunter Kyle",
+  "zzzzjanreplacement.pk3": "Jan replacement",
+  "npcsp_v1.1.pk3": "NPC Spawner",
+  "jcp_fixed.pk3": "Jedi customization",
+  "sith_customization.pk3": "Sith customization",
+  "gfx_deadliersabermarks.pk3": "Improved burn marks",
+  "blood+(sp).pk3": "Blood",
+  "dt_stormtrooper_rotj_sp.pk3": "Improved stormtroopers",
+  "zzzprequelmusicreplacement.pk3": "Prequel music"
+ },
+ "own": [
+  "z_vr_assets_base.pk3",
+  "z_vr_assets_jko.pk3",
+  "z_vr_assets_jka.pk3",
+  "z_vr_weapons_jko_crusty_and_elin.pk3",
+  "z_vr_weapons_jka_crusty_and_elin.pk3",
+  "assets6_vr_weapons_shaders.pk3",
+  "ggdynamicweapons.pk3"
+ ],
+ "folders": [
+  "JK2",
+  "JK2/base",
+  "JK3",
+  "JK3/base"
+ ]
+}

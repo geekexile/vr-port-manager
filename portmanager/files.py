@@ -14,7 +14,7 @@ import zipfile
 import zlib
 from pathlib import Path, PurePosixPath
 
-from .port import PortError, on_disk
+from .port import PortError, on_disk, single_player_maps
 
 DONE, REPLACED = "Imported", "Replaced"
 PART = ".vrpm-part"
@@ -24,6 +24,13 @@ QUAKE3_BSP = b"IBSP\x2e\0\0\0"  # Return to Castle Wolfenstein and Jedi Knight h
 QUAKE3_SIGN = re.compile(r"^(scripts/([^/]+\.(shader|arena|bot)|arenas\.txt|bots\.txt)$|vm/[^/]+\.qvm$|levelshots/.|botfiles/.|gfx/2d/."
                          r"|sound/feedback/.|models/(players|weapons2|powerups)/.+\.(md3|skin)$)")
 OTHER_GAME = re.compile(r"^(progs\.dat$|ext_data/|z?mapinfo|decorate|zscript|gldefs|modeldef|sndinfo)|\.gl[am]$")
+JEDI_BSP = b"RBSP\1\0\0\0"
+JEDI_SIGN = re.compile(r"^(models/.+\.glm|strip/.+\.sp|strings/.+\.str|ext_data/.+\.(sab|npc|veh)|effects/.+\.efx)$")
+# what only one of the two games has
+JEDI_MARKS = {"JK2": re.compile(r"^(strip/.+\.sp|maps/kejim_post\.bsp|vm/jk2mpgame\.qvm)$"),
+              "JK3": re.compile(r"^(strings/.+\.str|ext_data/(sabers|npcs|vehicles)/.+|maps/academy1\.bsp|jampgamex86\.dll|ui/jamp/.+)$")}
+JEDI_FOLDER = {"JK2": re.compile(r"jk2|jko|jedi ?(knight ii|outcast)|outcast", re.I),
+               "JK3": re.compile(r"jk3|jka|jedi ?academy|academy", re.I)}
 DOOM_LUMP = re.compile(r"^(z?mapinfo|umapinfo|decorate|zscript|gldefs|modeldef|sndinfo|menudef|cvarinfo|animdefs|keyconf|loadacs)"
                        r"([./]|$)|^(sprites|flats|patches|voxels|acs)/", re.I)
 
@@ -137,6 +144,27 @@ def quake3_names(f):
     except (*UNREADABLE, ValueError) as exc:
         raise Broken from exc
     return names if any(QUAKE3_SIGN.match(n) for n in names) else None
+
+
+def jedi_names(f):
+    """(the lower-case names in a PK3, whether they are surely for Jedi Outcast or Jedi Academy)"""
+    try:
+        with zipfile.ZipFile(f) as z:
+            inside = [i for i in z.infolist() if not i.is_dir()]
+            names = [i.filename.lower() for i in inside]
+            for i, n in zip(inside, names):
+                if n.startswith("maps/") and n.endswith(".bsp"):
+                    with z.open(i) as b:
+                        return names, b.read(8) == JEDI_BSP
+    except (*UNREADABLE, ValueError) as exc:
+        raise Broken from exc
+    return names, any(JEDI_SIGN.match(n) for n in names)
+
+
+def jedi_game(names):
+    """"JK2", "JK3", or None when both could use it."""
+    fits = [g for g, mark in JEDI_MARKS.items() if any(mark.match(n) for n in names)]
+    return fits[0] if len(fits) == 1 else None
 
 
 # ---- where files come from ----
@@ -294,6 +322,57 @@ def find_quake3(port, pile):
                 pile.take(port, s.name, [(s, f"baseq3/{s.name}")])
 
 
+def find_jedi(port, pile):
+    titles = {g["top"]: g["title"] for g in port.spec["games"]}
+    mods = {key.split("/")[1]: key.split("/")[0].upper() for key in port.spec["mods"]}
+    there = {f.rpartition("/")[2].lower(): f for f in port.mod_folders()}
+    for folder in pile.folders():
+        name = folder.name or pile.name
+        path = f"{pile.name}/{folder}"
+        hint = next((g for part in reversed(path.split("/")) for g, r in JEDI_FOLDER.items() if r.search(part)), None)
+        packs, games = {}, set()
+        for s in pile.within(folder):
+            if s.ext != ".pk3" or s.low in port.spec["own"]:
+                continue
+            try:
+                with s.open() as f:
+                    names, sure = jedi_names(f)
+            except UNREADABLE:
+                if hint or re.fullmatch(r"assets[0-5]\.pk3", s.low):
+                    pile.take(port, s.name, [(s, s.name)], "This file is damaged or incomplete. Copy it again.")
+                continue
+            if sure or hint and not any(n.startswith("maps/") for n in names) or name.lower() in mods:
+                packs[s] = names
+                games.add(jedi_game(names))
+        games.discard(None)
+        # a folder is a mod when it is known as one, or has maps without being a game's own folder
+        maps = any(single_player_maps(n) for n in packs.values())
+        if packs and name.lower() != "base" and (name.lower() in mods or maps and not any(re.fullmatch(r"assets\d\.pk3", s.low) for s in packs)):
+            top = mods.get(name.lower()) or (games.pop() if len(games) == 1 else hint)
+            title = name or next(s for s, n in packs.items() if single_player_maps(n)).rel.stem
+            if not top:
+                pile.take(port, title, [(s, s.name) for s in packs], "This works in only one of the two games. Put it in a folder "
+                                                                    "named Jedi Outcast or Jedi Academy.")
+                continue
+            title = re.sub(r"[\"\\/:]", "_", title)
+            root = there.get(title.lower(), f"{top}/{title}")
+            whole = [s for s in pile.below(folder) if s.ext not in PROGRAMS] if name else list(packs)
+            known = port.spec["mods"].get(f"{top}/{title}".lower(), {})
+            pile.take(port, f"Mod: {known.get('title', title)}", [(s, f"{root}/{s.rel.relative_to(folder)}") for s in whole])
+            continue
+        assets = {}
+        for s, names in packs.items():
+            top = jedi_game(names) or hint
+            if not top:
+                pile.take(port, s.name, [(s, s.name)], "This could be for either game. Put it in a folder named Jedi Outcast or Jedi Academy.")
+            elif re.fullmatch(r"assets[0-5]\.pk3", s.low):
+                assets.setdefault(top, []).append(s)
+            else:
+                pile.take(port, f"{port.spec['addons'].get(s.low, s.name)} ({titles[top]})", [(s, f"{top}/base/{s.name}")])
+        for top, own in assets.items():
+            pile.take(port, titles[top], [(s, f"{top}/base/{s.low}") for s in own])
+
+
 def find_raze(port, pile):
     for folder in pile.folders():
         for rule in port.spec["imports"]:
@@ -350,8 +429,8 @@ def find_doom(port, pile):
         pile.take(port, port.title_of(dest), [(s, dest)])
 
 
-FINDERS = {"quake": find_quake, "quake3": find_quake3, "raze": find_raze, "doom": find_doom}
-ORDER = ["quake", "quake3", "raze", "doom"]  # Doom last: it accepts every WAD and any mod that looks like its own
+FINDERS = {"quake": find_quake, "quake3": find_quake3, "jedi": find_jedi, "raze": find_raze, "doom": find_doom}
+ORDER = ["quake", "jedi", "quake3", "raze", "doom"]  # Doom last: it accepts every WAD and any mod that looks like its own
 
 
 class DropFolder:
@@ -468,14 +547,14 @@ class DropFolder:
         for folder in reversed([p for p in target.parents if port.data in p.parents]):
             if not folder.exists():
                 folder.mkdir()
-                os.chmod(folder, 0o775)
+                os.chmod(folder, 0o750)  # the ports run as the same user
         part = target.with_name(target.name + PART)
         try:
             with s.open() as a, open(part, "wb") as b:
                 shutil.copyfileobj(a, b, 1 << 20)
             if part.stat().st_size != s.size:
                 raise PortError(f"{s.name} couldn't be copied completely.")
-            os.chmod(part, 0o664)
+            os.chmod(part, 0o640)
             if target.exists():
                 shutil.move(target, self._aside(f"{REPLACED}/{port.title}", target.relative_to(port.data)))
             os.replace(part, target)
@@ -571,6 +650,23 @@ def _check_quake3(port, name, f, size):
     return "ok", f"{len(maps)} maps" if len(maps) > 1 else f"Map: {maps[0]}" if maps else ""
 
 
+def _check_jedi(port, name, f, size):
+    if not name.lower().endswith(".pk3"):
+        return None
+    names, _ = jedi_names(f)
+    top, folder, *_ = name.split("/")
+    own = {g["top"]: g["title"] for g in port.spec["games"]}
+    low = name.lower()
+    if low.endswith(("/base/assets0.pk3", "/base/assets1.pk3")):
+        game = jedi_game(names)
+        if game != top:
+            return "bad", f"This is the file of {own[game]}" if game else f"Not a file of {own[top]}"
+        return None
+    maps = single_player_maps(names)
+    if folder.lower() != "base" and maps:
+        return "ok", f"{len(maps)} maps" if len(maps) > 1 else f"Map: {maps[0]}"
+
+
 def _check_raze(port, name, f, size):
     if Path(name).suffix.lower() == ".grp":
         grp_whole(f, size)
@@ -581,7 +677,7 @@ def _check_raze(port, name, f, size):
         return ("ok", text) if text else ("bad", "RazeXR doesn't know this version, so it probably won't start")
 
 
-_CHECKS = {"doom": _check_doom, "quake": _check_quake, "quake3": _check_quake3, "raze": _check_raze}
+_CHECKS = {"doom": _check_doom, "quake": _check_quake, "quake3": _check_quake3, "jedi": _check_jedi, "raze": _check_raze}
 
 
 def check_game(port, game):

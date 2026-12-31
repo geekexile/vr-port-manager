@@ -15,6 +15,7 @@ from portmanager.files import DropFolder, check_file, check_game, installed, rem
 from portmanager.port import Port, PortError  # noqa: E402
 
 BSP3 = b"IBSP\x2e\0\0\0map"
+BSPJ = b"RBSP\1\0\0\0map"
 BSP = b"\x1d\0\0\0map"
 
 
@@ -61,8 +62,8 @@ class Base(unittest.TestCase):
         self.home = Path(tmp.name)
         self.drop = DropFolder(self.home / "drop", settle=0)
         self.drop.path.mkdir()
-        self.doom, self.quake, self.raze, self.quake3 = self.ports = [
-            Port.load(ROOT / f"ports/{i}.json", data=self.home / i) for i in ("questzdoom", "quakequest", "razexr", "quake3quest")]
+        self.doom, self.quake, self.raze, self.quake3, self.jedi = self.ports = [
+            Port.load(ROOT / f"ports/{i}.json", data=self.home / i) for i in ("questzdoom", "quakequest", "razexr", "quake3quest", "jkxr")]
         for p in self.ports:
             p.data.mkdir()
 
@@ -167,8 +168,62 @@ class Recognize(Base):
         self.put("pak2.pk3", zip_of({"vm/ui.qvm": b"from somewhere else"}))
         self.put("pak3.pk3", zip_of({"vm/ui.qvm": b"x"})[:-9])
         self.scan()
-        self.assertEqual([(i.port.id, i.state) for i in self.items], [("quake3quest", "problem")] * 3 + [("questzdoom", "new")])
-        self.assertEqual(sorted(self.unknown), ["jka.pk3", "rtcw.pk3"])
+        self.assertEqual([(i.port.id, i.state) for i in self.items], [("jkxr", "problem")] + [("quake3quest", "problem")] * 3 + [("questzdoom", "new")])
+        self.assertEqual(sorted(self.unknown), ["rtcw.pk3"])
+
+    def jedi_games(self):
+        both = {"JK2": ("Jedi Outcast/GameData/base", {"maps/kejim_post.bsp": BSPJ, "maps/yavin1.bsp": BSPJ}, {"strip/a.sp": b"x"}),
+                "JK3": ("academy/base", {"maps/yavin1.bsp": BSPJ, "maps/academy1.bsp": BSPJ}, {"ext_data/sabers/a.sab": b"x"})}
+        for folder, zero, one in both.values():
+            self.put(f"{folder}/ASSETS0.PK3", zip_of(zero))
+            self.put(f"{folder}/assets1.pk3", zip_of(one))
+
+    def test_jedi_games_and_their_addons(self):
+        self.jedi_games()
+        self.put("academy/base/zz_vr.txt", b"x")
+        self.put("academy/base/blades.pk3", zip_of({"gfx/a.tga": b"x"}))
+        self.put("skin.pk3", zip_of({"models/players/a/model.glm": b"x", "ext_data/npcs/a.npc": b"x"}))
+        self.put("Outcast/zzKylebounty.pk3", zip_of({"models/players/kyle/model.glm": b"x"}))
+        self.put("Outcast/z_vr_assets_base.pk3", zip_of({"ui/a.menu": b"x"}))
+        self.bring_all()
+        self.assertEqual(self.tree(self.jedi), ["JK2/base/assets0.pk3", "JK2/base/assets1.pk3", "JK2/base/zzKylebounty.pk3", "JK3/base/assets0.pk3",
+                                                "JK3/base/assets1.pk3", "JK3/base/blades.pk3", "JK3/base/skin.pk3"])
+        self.assertEqual([g["id"] for g in self.jedi.games if not g["missing"]], ["outcast", "academy"])
+        self.assertEqual(check_game(self.jedi, self.jedi.game("outcast"))[0], "ok")
+        self.assertIn("Bounty Hunter Kyle (Jedi Outcast)", [e["title"] for e in installed(self.jedi)])
+        self.put("JK2/base/assets0.pk3", (self.jedi.data / "JK3/base/assets0.pk3").read_bytes(), self.jedi.data)
+        self.assertEqual(check_game(self.jedi, self.jedi.game("outcast")), ("bad", "assets0.pk3: This is the file of Jedi Academy"))
+
+    @unittest.skipIf(os.name == "nt", "Windows has no such permissions")
+    def test_imported_files_are_only_for_the_player(self):
+        self.put("Mine/progs.dat", b"code")
+        self.put("Mine/maps/a.bsp", BSP)
+        self.bring_all()
+        modes = {p.name: p.stat().st_mode & 0o777 for p in (self.quake.data / "Mine").rglob("*")}
+        self.assertEqual(modes, {"progs.dat": 0o640, "maps": 0o750, "a.bsp": 0o640})
+
+    def test_jedi_mods(self):
+        self.jedi_games()
+        self.bring_all()
+        nested = "JK2/nemesisofkatarn/nemesisofkatarn"
+        self.put(f"{nested}/nemesisofkatarn.pk3", zip_of({"maps/bespinlevel1.bsp": BSPJ}), self.jedi.data)
+        self.put(f"{nested}/saves/a.sav", b"save", self.jedi.data)
+        self.put("nemesisofkatarn/extra.pk3", zip_of({"models/a.md3": b"x"}))
+        self.put("ladder.zip", zip_of({"TheLadder/l.pk3": zip_of({"maps/ladder.bsp": BSPJ}), "TheLadder/readme.txt": b"hi"}))
+        self.put("Jedi Academy/Mine/m.pk3", zip_of({"maps/m.bsp": BSPJ}))
+        self.put("nobody/n.pk3", zip_of({"maps/n.bsp": BSPJ}))
+        self.scan()
+        self.assertEqual([i.title for i in self.items if i.state == "problem"], ["nobody"])
+        for i in self.items:
+            if i.state != "problem":
+                self.drop.bring(i, self.ports)
+        self.assertTrue({f"{nested}/extra.pk3", "JK2/TheLadder/l.pk3", "JK2/TheLadder/readme.txt", "JK3/Mine/m.pk3"} <= set(self.tree(self.jedi)))
+        entry = next(e for e in installed(self.jedi) if e["title"] == "Mod: Nemesis of Katarn")
+        self.assertEqual(entry["games"], ["Nemesis of Katarn"])
+        remove(self.jedi, entry["id"])
+        self.assertEqual([f for f in self.tree(self.jedi) if "nemesis" in f], [f"{nested}/saves/a.sav"])
+        remove(self.jedi, next(e["id"] for e in installed(self.jedi) if e["title"] == "Jedi Outcast"))
+        self.assertTrue((self.jedi.data / "JK2/base").is_dir())
 
     def test_doom_files(self):
         self.put("doom2.wad", wad(b"IWAD", "MAP01"))

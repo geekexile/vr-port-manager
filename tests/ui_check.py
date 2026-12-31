@@ -1,6 +1,6 @@
 """Clicks through the real interface and saves screenshots. Needs PySide6.
-usage: python tests/ui_check.py <QuestZDoom folder> <QuakeQuest folder> <RazeXR folder> <Quake3Quest folder> <output folder>
-(the first four are only read)"""
+usage: python tests/ui_check.py <QuestZDoom folder> <QuakeQuest folder> <RazeXR folder> <Quake3Quest folder> <JKXR folder> <output folder>
+(the first five are only read)"""
 import sys
 import tempfile
 from pathlib import Path
@@ -11,10 +11,10 @@ from PySide6.QtTest import QTest
 import ui_tools
 from ui_tools import check, click, click_at, find, finish, shot  # noqa: F401
 
-doom_data, quake_data, raze_data, quake3_data, out = map(Path, sys.argv[1:6])
+doom_data, quake_data, raze_data, quake3_data, jedi_data, out = map(Path, sys.argv[1:7])
 empty = tempfile.TemporaryDirectory()
 backend, state = ui_tools.start({"quakequest": quake_data, "questzdoom": doom_data, "razexr": raze_data,
-                                 "quake3quest": quake3_data}, "questzdoom",
+                                 "quake3quest": quake3_data, "jkxr": jedi_data}, "questzdoom",
                                 empty.name, out, dry_run=True)
 win = ui_tools.win
 
@@ -138,6 +138,26 @@ click("OK")
 click("Files")
 QTest.qWait(500)
 shot("18-quake3-files")
+click("All")
+backend.choosePort("jkxr")
+QTest.qWait(300)
+check("both Jedi games are listed", {"Jedi Outcast", "Jedi Academy"} <= {g["title"] for g in backend.games if g["ready"]})
+shot("19-jkxr")
+backend.open("academy")
+QTest.qWait(100)
+check("no smooth edges in JKXR", find("4x") is None)
+click("Play")
+check("Jedi Academy's own command", backend.message == "ja +set fs_homepath /sdcard/JKXR/JK3 +set vr_super_sampling 1")
+click("OK")
+for mod in [g for g in backend.port.games if g["group"] == "found"]:
+    backend.open(mod["id"])
+    QTest.qWait(150)
+    print("   ", mod["title"], "|", backend.detail["filesText"], "|", backend.port.command(mod, {"supersampling": 1.0}))
+    shot("19-jkxr-" + mod["folder"].split("/")[-1])
+click("Files")
+QTest.qWait(1500)
+shot("19-jkxr-files")
+check("no JKXR file is marked as wrong", [e["title"] for e in backend.installedFiles if e["problem"]] == [])
 click("All")
 backend.choosePort("questzdoom")
 check("back to the first port", len(backend._in_section("all")) == ready)

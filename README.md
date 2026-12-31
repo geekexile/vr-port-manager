@@ -17,6 +17,7 @@ Looks after the data files of Dr Beef's VR ports on the Steam Frame, and starts 
 | QuakeQuest | 1.5.6 | Quake, both mission packs, mods | Played from this app |
 | RazeXR | 1.0.0 | Duke Nukem 3D, Shadow Warrior, Blood, Redneck Rampage, Exhumed, NAM, World War II GI and add-ons | Played from this app |
 | Quake3Quest | 1.2.0, patched (see below) | Quake III Arena, Team Arena, map packs and mods | Played from this app; mods from the game's own menu |
+| JKXR | 1.2.0, patched (see below) | Jedi Outcast, Jedi Academy, single-player mods | Played from this app |
 
 Ports are added one at a time, after they have been tested on the Frame. They have to be installed with FramePort and started once; only installed ones are shown. The button at the top left switches between them.
 
@@ -60,6 +61,10 @@ Blood, Exhumed and Route 66 consist of many files: copy the whole game folder.
 
 The official Quake3Quest 1.2.0 doesn't run on the Frame: it crashes at the start, and with that fixed it still draws a broken picture. It was tested here with a rebuilt engine library that isn't published yet. Sharpness is set by this app at every start, so a change made in the game's own menu lasts until you quit.
 
+**JKXR:** the PK3 files of the `GameData/base` folder of Jedi Outcast and Jedi Academy. Both games use the same file names, so they are told apart by what is in them; Outcast goes to `JK2/base` and Academy to `JK3/base`. A PK3 that could be for either is only taken from a folder with the game's name, such as `Jedi Academy`. Skins and sounds go to `base`, single-player mods with maps to a folder of their own. A mod's load list also shows the saved games of the game it belongs to, and loading one of those takes you to that game.
+
+The official JKXR 1.2.0 runs on the Frame, but both games need the setting this app adds to get past the first loading screen, the right eye can shake after visits to a menu, and films that play inside a game are hard to look at. It was tested here with a rebuilt engine library that fixes the last two and isn't published yet. As with Quake3Quest, sharpness is set at every start.
+
 The app only moves files you already have. Fetching freely available add-ons is planned for a later version.
 
 ## Install or update
@@ -91,7 +96,7 @@ To remove the app, delete the first three and `~/.local/share/applications/vr-po
 
 It is a normal Linux app, not an Android one. On the Frame every Android app lives in its own container, so an Android app can't see or start a port, or reach its files. This one runs outside the containers: it writes the port's `commandline.txt` and asks Steam to start the port.
 
-Everything about a port is in `ports/<id>.json`: package, data folder, games, mods, how to recognize its files. Its `style` picks the class in `portmanager/port.py` that finds the games and builds the command, and the functions in `portmanager/files.py` that recognize and check files: `doom` (`-iwad`, `-file`), `quake` (a folder per game) or `raze` (`-gamegrp`). A port with other arguments needs a new style.
+Everything about a port is in `ports/<id>.json`: package, data folder, games, mods, how to recognize its files. Its `style` picks the class in `portmanager/port.py` that finds the games and builds the command, and the functions in `portmanager/files.py` that recognize and check files: `doom` (`-iwad`, `-file`), `quake` and `quake3` (a folder per game), `jedi` (two games, each with mods) or `raze` (`-gamegrp`). A port with other arguments needs a new style.
 
 The app never runs podman (the ports' containers) directly, but through `systemd-run`: podman's first command after a boot leaves a helper process running, and Steam would count that as this app still being open.
 
@@ -100,6 +105,7 @@ Worth knowing about the command lines:
 - Quality options come before the game switches: the option reader these ports share takes `-hipnotic --msaa 2` as one option and loses the 2.
 - RazeXR accepts `--msaa` but does nothing with it, so "Smooth edges" isn't offered.
 - RazeXR only looks at the file named with `-gamegrp`. An add-on also needs its base game found, so add-ons name the folder with `-secondary_path` and give `-gamegrp` just the file name.
+- JKXR starts Jedi Academy when the letters `ja` are anywhere in its command line, so an Outcast mod with those in its folder name is refused.
 - An untouched Quake or Raze game starts with the port's stock command; quality options are only added when you change them.
 
 ## Project layout
@@ -118,7 +124,7 @@ Worth knowing about the command lines:
 
 ```
 python -m unittest discover -s tests
-python tests/ui_check.py <QuestZDoom folder> <QuakeQuest folder> <RazeXR folder> <Quake3Quest folder> <screenshot folder>
+python tests/ui_check.py <QuestZDoom folder> <QuakeQuest folder> <RazeXR folder> <Quake3Quest folder> <JKXR folder> <screenshot folder>
 python tests/ui_files_check.py <screenshot folder>
 ```
 
@@ -128,4 +134,4 @@ The first needs only Python, and also checks that every default Doom setup equal
 
 [MIT](LICENSE). The package that gets built also contains Qt for Python (PySide6), which is downloaded from PyPI and comes under its own license (LGPL).
 
-No game files or ports are included. The cover art in the app comes from the original launcher's `launcher_sprites` folder on your Frame, RazeXR's from its own `sprites` folder, and Quake's from FramePort. None of it is part of this app.
+No game files or ports are included. The cover art in the app comes from the original launcher's `launcher_sprites` folder on your Frame, RazeXR's and JKXR's from their own `sprites` folders, and Quake's from FramePort. None of it is part of this app.
