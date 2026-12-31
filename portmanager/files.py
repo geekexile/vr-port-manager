@@ -14,12 +14,16 @@ import zipfile
 import zlib
 from pathlib import Path, PurePosixPath
 
-from .port import PortError
+from .port import PortError, on_disk
 
 DONE, REPLACED = "Imported", "Replaced"
 PART = ".vrpm-part"
 PROGRAMS = {".exe", ".dll", ".com", ".bat", ".cmd", ".msi", ".lnk"}
 DOOM_ARCHIVES = {".pk3", ".ipk3", ".zip", ".pk7", ".ipk7"}
+QUAKE3_BSP = b"IBSP\x2e\0\0\0"  # Return to Castle Wolfenstein and Jedi Knight have other numbers here
+QUAKE3_SIGN = re.compile(r"^(scripts/([^/]+\.(shader|arena|bot)|arenas\.txt|bots\.txt)$|vm/[^/]+\.qvm$|levelshots/.|botfiles/.|gfx/2d/."
+                         r"|sound/feedback/.|models/(players|weapons2|powerups)/.+\.(md3|skin)$)")
+OTHER_GAME = re.compile(r"^(progs\.dat$|ext_data/|z?mapinfo|decorate|zscript|gldefs|modeldef|sndinfo)|\.gl[am]$")
 DOOM_LUMP = re.compile(r"^(z?mapinfo|umapinfo|decorate|zscript|gldefs|modeldef|sndinfo|menudef|cvarinfo|animdefs|keyconf|loadacs)"
                        r"([./]|$)|^(sprites|flats|patches|voxels|acs)/", re.I)
 
@@ -118,6 +122,23 @@ def quake_maps(f, pak):
     return False
 
 
+def quake3_names(f):
+    """The lower-case names in a PK3 for Quake III, or None when it belongs to another game."""
+    try:
+        with zipfile.ZipFile(f) as z:
+            inside = [i for i in z.infolist() if not i.is_dir()]
+            names = [i.filename.lower() for i in inside]
+            if any(OTHER_GAME.search(n) for n in names):
+                return None
+            for i, n in zip(inside, names):
+                if n.startswith("maps/") and n.endswith(".bsp"):
+                    with z.open(i) as b:
+                        return names if b.read(8) == QUAKE3_BSP else None
+    except (*UNREADABLE, ValueError) as exc:
+        raise Broken from exc
+    return names if any(QUAKE3_SIGN.match(n) for n in names) else None
+
+
 # ---- where files come from ----
 
 class Source:
@@ -151,20 +172,6 @@ def same(source, target):
                     return True
     except UNREADABLE:
         return False
-
-
-def on_disk(base, rel):
-    """base/rel, using names that are already there in another case, so nothing ends up on the Frame twice."""
-    at = Path(base)
-    for part in PurePosixPath(rel).parts:
-        try:
-            names = os.listdir(at)
-        except OSError:
-            names = []
-        if part not in names:
-            part = next((n for n in names if n.lower() == part.lower()), part)
-        at = at / part
-    return at
 
 
 class Item:
@@ -245,6 +252,48 @@ def find_quake(port, pile):
                 pile.take(port, f"Quake mod: {name}", [(s, f"{name}/{s.rel.relative_to(folder)}") for s in files])
 
 
+def find_quake3(port, pile):
+    paks = {k["file"].split("/")[1]: k["size"] for k in port.spec["paks"]}
+    for folder in pile.folders():
+        name = folder.name or pile.name
+        packs = {}
+        for s in pile.within(folder):
+            if s.ext != ".pk3" or s.low in port.spec["own"]:
+                continue
+            try:
+                with s.open() as f:
+                    names = quake3_names(f)
+            except UNREADABLE:
+                if s.low in paks or name.lower() in port.spec["folders"]:
+                    pile.take(port, s.name, [(s, s.name)], "This file is damaged or incomplete. Copy it again.")
+                continue
+            if names:
+                packs[s] = names
+        if name.lower() == "missionpack" or any("maps/mpteam1.bsp" in n for n in packs.values()):
+            if packs:
+                pile.take(port, "Team Arena", [(s, f"missionpack/{s.low if s.low in paks else s.name}") for s in packs])
+            continue
+        game = [s for s, n in packs.items() if s.low in paks and (s.size == paks[s.low] or s.low == "pak0.pk3" and "maps/q3ctf1.bsp" in n)]
+        if game:
+            whole = any(s.low == "pak0.pk3" for s in game)
+            pile.take(port, "Quake III Arena" if whole else "Quake III Arena, 1.32 patch", [(s, f"baseq3/{s.low}") for s in game])
+        rest = {s: n for s, n in packs.items() if s not in game}
+        if rest and name and name.lower() != "baseq3" and not game and (
+                any(s.low == "description.txt" for s in pile.within(folder)) or any(re.match(r"vm/.+\.qvm$", x) for n in rest.values() for x in n)):
+            name = re.sub(r"[\"\\/:]", "_", name)
+            files = [s for s in pile.below(folder) if s.ext not in PROGRAMS]
+            pile.take(port, f"Quake III mod: {name}", [(s, f"{name}/{s.rel.relative_to(folder)}") for s in files])
+            continue
+        for s in rest:
+            if s.low == "pak0.pk3":
+                pile.take(port, str(s.rel), [(s, s.name)], "This isn't the pak0.pk3 of the full game. Quake3Quest already has the demo.")
+            elif s.low in paks:
+                pile.take(port, str(s.rel), [(s, s.name)], "This isn't Quake III's own file of that name. If it is from Team Arena, copy its "
+                                                           "whole missionpack folder.")
+            else:
+                pile.take(port, s.name, [(s, f"baseq3/{s.name}")])
+
+
 def find_raze(port, pile):
     for folder in pile.folders():
         for rule in port.spec["imports"]:
@@ -301,8 +350,8 @@ def find_doom(port, pile):
         pile.take(port, port.title_of(dest), [(s, dest)])
 
 
-FINDERS = {"quake": find_quake, "raze": find_raze, "doom": find_doom}
-ORDER = ["quake", "raze", "doom"]  # Doom last: it accepts every WAD and any mod that looks like its own
+FINDERS = {"quake": find_quake, "quake3": find_quake3, "raze": find_raze, "doom": find_doom}
+ORDER = ["quake", "quake3", "raze", "doom"]  # Doom last: it accepts every WAD and any mod that looks like its own
 
 
 class DropFolder:
@@ -507,6 +556,21 @@ def _check_quake(port, name, f, size):
                 return ("ok", k["title"]) if fits else ("bad", f"This isn't {k['title']}")
 
 
+def _check_quake3(port, name, f, size):
+    if not name.lower().endswith(".pk3"):
+        return None
+    names = quake3_names(f)
+    known = next((k for k in port.spec["paks"] if k["file"] == name.lower()), None)
+    if known and size == known["size"]:
+        return "ok", "The full game" if name.lower().endswith("pak0.pk3") else ""
+    if known and size == port.spec["demo_size"]:
+        return "note", "The demo. Import pak0.pk3 to pak8.pk3 of your own Quake III Arena for the whole game."
+    if known:
+        return "note", "Not the original file, so the game may refuse it"
+    maps = [n[5:-4] for n in names or zip_names(f) if n.lower().startswith("maps/") and n.lower().endswith(".bsp")]
+    return "ok", f"{len(maps)} maps" if len(maps) > 1 else f"Map: {maps[0]}" if maps else ""
+
+
 def _check_raze(port, name, f, size):
     if Path(name).suffix.lower() == ".grp":
         grp_whole(f, size)
@@ -517,7 +581,7 @@ def _check_raze(port, name, f, size):
         return ("ok", text) if text else ("bad", "RazeXR doesn't know this version, so it probably won't start")
 
 
-_CHECKS = {"doom": _check_doom, "quake": _check_quake, "raze": _check_raze}
+_CHECKS = {"doom": _check_doom, "quake": _check_quake, "quake3": _check_quake3, "raze": _check_raze}
 
 
 def check_game(port, game):
@@ -563,7 +627,7 @@ def installed(port):
         games = [g["title"] for g in port.games if not g["missing"]
                  and any((port.resolve(n) or "").lower() in low for n in port.needs(g))]
         if not games:
-            games = [g["title"] for g in port.games if g["group"] == "found" and g["title"] == files[0].split("/")[0]]
+            games = [g["title"] for g in port.games if g["id"] == "folder:" + files[0].split("/")[0]]
         checks = [check_file(port, f) for f in files]
         worst = next((c for want in ("bad", "note") for c in checks if c[0] == want),
                      next((c for c in checks if c[1]), ("ok", "")))

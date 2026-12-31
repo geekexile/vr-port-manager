@@ -1,5 +1,6 @@
 """Clicks through the real interface and saves screenshots. Needs PySide6.
-usage: python tests/ui_check.py <QuestZDoom folder> <QuakeQuest folder> <RazeXR folder> <output folder>      (the first three are only read)"""
+usage: python tests/ui_check.py <QuestZDoom folder> <QuakeQuest folder> <RazeXR folder> <Quake3Quest folder> <output folder>
+(the first four are only read)"""
 import sys
 import tempfile
 from pathlib import Path
@@ -10,9 +11,10 @@ from PySide6.QtTest import QTest
 import ui_tools
 from ui_tools import check, click, click_at, find, finish, shot  # noqa: F401
 
-doom_data, quake_data, raze_data, out = map(Path, sys.argv[1:5])
+doom_data, quake_data, raze_data, quake3_data, out = map(Path, sys.argv[1:6])
 empty = tempfile.TemporaryDirectory()
-backend, state = ui_tools.start({"quakequest": quake_data, "questzdoom": doom_data, "razexr": raze_data}, "questzdoom",
+backend, state = ui_tools.start({"quakequest": quake_data, "questzdoom": doom_data, "razexr": raze_data,
+                                 "quake3quest": quake3_data}, "questzdoom",
                                 empty.name, out, dry_run=True)
 win = ui_tools.win
 
@@ -121,6 +123,22 @@ check("raze's own command", backend.message.lower() == "raze --supersampling 1.1
 click("OK")
 click("Missing files")
 shot("15-raze-missing")
+backend.choosePort("quake3quest")
+check("Quake III is listed", backend.games[0]["title"] == "Quake III Arena")
+shot("16-quake3")
+backend.open("quake3")
+QTest.qWait(100)
+check("no smooth edges in Quake3Quest", find("4x") is None)
+click("+")
+shot("17-quake3-game")
+click("Play")
+check("Quake III's own command", "+set fs_homepath /sdcard/ioquake3Quest/ " in backend.message
+      and backend.message.endswith("+set vr_superSampling 1.2"))
+click("OK")
+click("Files")
+QTest.qWait(500)
+shot("18-quake3-files")
+click("All")
 backend.choosePort("questzdoom")
 check("back to the first port", len(backend._in_section("all")) == ready)
 finish()

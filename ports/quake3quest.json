@@ -1,0 +1,104 @@
+{
+ "id": "quake3quest",
+ "title": "Quake3Quest",
+ "package": "com.drbeef.ioq3quest",
+ "folder": "ioquake3Quest",
+ "style": "quake3",
+ "groups": [
+  {
+   "id": "games",
+   "title": "Games"
+  },
+  {
+   "id": "found",
+   "title": "Mods on this Frame"
+  }
+ ],
+ "settings": [
+  "supersampling"
+ ],
+ "defaults": {
+  "supersampling": 1.1,
+  "msaa": 1
+ },
+ "games": [
+  {
+   "id": "quake3",
+   "title": "Quake III Arena",
+   "group": "games",
+   "files": [],
+   "game": "baseq3",
+   "art": "@port",
+   "note": ""
+  },
+  {
+   "id": "teamarena",
+   "title": "Quake III: Team Arena",
+   "group": "games",
+   "files": [
+    "missionpack/pak0.pk3"
+   ],
+   "game": "missionpack",
+   "art": "",
+   "note": "Not tried in Quake3Quest yet.",
+   "full_version": "missionpack/pak3.pk3",
+   "without_it": "Not tried in Quake3Quest yet. The 1.32 patch for it is missing: import pak1.pk3 to pak3.pk3 of its missionpack folder."
+  }
+ ],
+ "demo_size": 46853694,
+ "paks": [
+  {
+   "file": "baseq3/pak0.pk3",
+   "title": "Quake III Arena",
+   "size": 479493658
+  },
+  {
+   "file": "baseq3/pak1.pk3",
+   "title": "Quake III Arena, 1.32 patch",
+   "size": 374405
+  },
+  {
+   "file": "baseq3/pak2.pk3",
+   "title": "Quake III Arena, 1.32 patch",
+   "size": 7511182
+  },
+  {
+   "file": "baseq3/pak3.pk3",
+   "title": "Quake III Arena, 1.32 patch",
+   "size": 276305
+  },
+  {
+   "file": "baseq3/pak4.pk3",
+   "title": "Quake III Arena, 1.32 patch",
+   "size": 9600350
+  },
+  {
+   "file": "baseq3/pak5.pk3",
+   "title": "Quake III Arena, 1.32 patch",
+   "size": 191872
+  },
+  {
+   "file": "baseq3/pak6.pk3",
+   "title": "Quake III Arena, 1.32 patch",
+   "size": 7346884
+  },
+  {
+   "file": "baseq3/pak7.pk3",
+   "title": "Quake III Arena, 1.32 patch",
+   "size": 320873
+  },
+  {
+   "file": "baseq3/pak8.pk3",
+   "title": "Quake III Arena, 1.32 patch",
+   "size": 454478
+  }
+ ],
+ "own": [
+  "pakq3q.pk3",
+  "z_custom_background66.pk3"
+ ],
+ "folders": [
+  "baseq3",
+  "missionpack"
+ ]
+}

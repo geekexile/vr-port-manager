@@ -151,6 +151,55 @@ class Quake(unittest.TestCase):
         self.assertIn("shareware", self.port.note(self.port.game("quake")))
 
 
+class Quake3(unittest.TestCase):
+    ROOTS = "+set fs_basepath /sdcard/ioquake3Quest/ +set fs_homepath /sdcard/ioquake3Quest/ "
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.data = Path(tmp.name) / "ioquake3Quest"
+        self.add("baseq3/PAK0.PK3", *(f"baseq3/pak{i}.pk3" for i in range(1, 9)), "launcher_sprites/a.jpg", "temp/x.txt")
+        self.port = Port.load(ROOT / "ports/quake3quest.json", data=self.data)
+
+    def add(self, *names, content=b"PK"):
+        for n in names:
+            (self.data / n).parent.mkdir(parents=True, exist_ok=True)
+            (self.data / n).write_bytes(content)
+        if hasattr(self, "port"):
+            self.port.rescan()
+
+    def command(self, game_id, **choices):
+        return self.port.command(self.port.game(game_id), {**self.port.spec["defaults"], **choices})
+
+    def test_commands(self):
+        self.assertEqual(self.command("quake3"), self.ROOTS + "+set fs_game baseq3 +set fs_basegame baseq3 +set vr_superSampling 1.1")
+        self.assertTrue(self.command("quake3", supersampling=1.0).endswith("+set vr_superSampling 1"))
+        with self.assertRaisesRegex(PortError, "missionpack/pak0.pk3"):
+            self.command("teamarena")
+        self.add("missionpack/pak0.pk3")
+        self.assertIn("+set fs_game missionpack +set fs_basegame baseq3", self.command("teamarena"))
+        self.assertIn("patch", self.port.note(self.port.game("teamarena")))
+
+    def test_the_patch_is_needed_except_by_the_demo(self):
+        (self.data / "baseq3/pak4.pk3").unlink()
+        self.port.rescan()
+        with self.assertRaisesRegex(PortError, "baseq3/pak4.pk3"):
+            self.command("quake3")
+        for i in (1, 2, 3, 5, 6, 7, 8):
+            (self.data / f"baseq3/pak{i}.pk3").unlink()
+        with open(self.data / "baseq3/PAK0.PK3", "wb") as f:
+            f.truncate(self.port.spec["demo_size"])
+        self.port.rescan()
+        self.assertIn("fs_game baseq3", self.command("quake3"))
+
+    def test_mod_folders(self):
+        self.add("lvl/a.pk3", "my mod+/b.pk3", "Own/c.pk3")
+        self.add("lvl/description.txt", content=b"^1..::LvL Pack: ^7The cream\n")
+        self.assertEqual({g["title"] for g in self.port.games if g["group"] == "found"}, {"LvL Pack: The cream", "my mod+", "Own"})
+        self.assertIn("+set fs_game lvl +set", self.command("folder:lvl"))
+        self.assertIn('+set fs_game "my mod+" +set', self.command("folder:my mod+"))
+
+
 class Raze(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()

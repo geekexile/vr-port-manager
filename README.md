@@ -16,6 +16,7 @@ Looks after the data files of Dr Beef's VR ports on the Steam Frame, and starts 
 | QuestZDoom | 1.6.x | Doom, Doom II, Heretic, Hexen, Strife, map packs, total conversions | Played from this app |
 | QuakeQuest | 1.5.6 | Quake, both mission packs, mods | Played from this app |
 | RazeXR | 1.0.0 | Duke Nukem 3D, Shadow Warrior, Blood, Redneck Rampage, Exhumed, NAM, World War II GI and add-ons | Played from this app |
+| Quake3Quest | 1.2.0, patched (see below) | Quake III Arena, Team Arena, map packs and mods | Played from this app; mods from the game's own menu |
 
 Ports are added one at a time, after they have been tested on the Frame. They have to be installed with FramePort and started once; only installed ones are shown. The button at the top left switches between them.
 
@@ -54,6 +55,10 @@ Then open Files. New files appear there by themselves; press Import, or Import a
 | `ww2gi` | World War II GI: `WW2GI.GRP` | Platoon Leader: `PLATOONL.DAT` |
 
 Blood, Exhumed and Route 66 consist of many files: copy the whole game folder.
+
+**Quake3Quest:** `pak0.pk3` to `pak8.pk3` of Quake III Arena (the game refuses to start with only some of them), the whole `missionpack` folder of Team Arena, and PK3 files with maps, models or sounds. Those go to `baseq3`. A folder with a `description.txt` or with its own game code stays together as a mod. Mods bring their maps, models and sounds, but Quake3Quest always uses its own game rules.
+
+The official Quake3Quest 1.2.0 doesn't run on the Frame: it crashes at the start, and with that fixed it still draws a broken picture. It was tested here with a rebuilt engine library that isn't published yet. Sharpness is set by this app at every start, so a change made in the game's own menu lasts until you quit.
 
 The app only moves files you already have. Fetching freely available add-ons is planned for a later version.
 
@@ -113,7 +118,7 @@ Worth knowing about the command lines:
 
 ```
 python -m unittest discover -s tests
-python tests/ui_check.py <QuestZDoom folder> <QuakeQuest folder> <RazeXR folder> <screenshot folder>
+python tests/ui_check.py <QuestZDoom folder> <QuakeQuest folder> <RazeXR folder> <Quake3Quest folder> <screenshot folder>
 python tests/ui_files_check.py <screenshot folder>
 ```
 

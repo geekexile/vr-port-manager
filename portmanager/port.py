@@ -1,4 +1,4 @@
-"""A port (QuestZDoom, QuakeQuest, RazeXR): its catalogue, its files on the Frame and its command line.
+"""A port (QuestZDoom, QuakeQuest, RazeXR, Quake3Quest): its catalogue, its files on the Frame and its command line.
 
 Everything specific to one port lives in ports/<id>.json. No Qt in here, so all of it can be tested anywhere.
 """
@@ -7,10 +7,24 @@ import os
 import re
 import stat
 import tempfile
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 GAME_EXT = {".wad", ".pk3", ".pk7", ".ipk3", ".ipk7", ".zip"}
 MAX_ARGS = 250  # the engine allocates 255 argv slots and doesn't check
+
+
+def on_disk(base, rel):
+    """base/rel, using names that are already there in another case, so nothing ends up on the Frame twice."""
+    at = Path(base)
+    for part in PurePosixPath(rel).parts:
+        try:
+            names = os.listdir(at)
+        except OSError:
+            names = []
+        if part not in names:
+            part = next((n for n in names if n.lower() == part.lower()), part)
+        at = at / part
+    return at
 
 
 class PortError(Exception):
@@ -326,6 +340,66 @@ class QuakePort(Port):
         return self._join([self.spec["program"], *self._quality(settings), *game["args"]])
 
 
+class Quake3Port(QuakePort):
+    """Quake3Quest: every game is a folder of PK3 files. baseq3 always loads, fs_game adds one more."""
+
+    BASE = "baseq3"
+
+    def _index(self):
+        return {k: v for k, v in super()._index().items() if k.endswith(".pk3")}
+
+    def is_demo(self):
+        """The port brings the demo's pak0.pk3 along, and that one has to do without the patch."""
+        name = self.resolve("baseq3/pak0.pk3")
+        try:
+            return bool(name) and (self.data / name).stat().st_size == self.spec["demo_size"]
+        except OSError:
+            return False
+
+    def needs(self, game):
+        """The engine refuses to start the full game without all files of the 1.32 patch."""
+        paks = [k["file"] for k in self.spec["paks"]]
+        return (paks[:1] if self.is_demo() else paks) + game["files"]
+
+    def mod_title(self, folder):
+        """What the mod calls itself, without the engine's color codes and decoration."""
+        try:
+            with open(on_disk(self.data / folder, "description.txt"), encoding="utf-8", errors="replace") as f:
+                text = re.sub(r"\^\w", "", f.readline(200))
+        except OSError:
+            text = ""
+        return re.sub(r"^\W+", "", text).strip()[:60] or folder
+
+    def _found_games(self):
+        return [{"id": "folder:" + folder, "title": self.mod_title(folder), "group": "found", "files": [], "game": folder,
+                 "mods": [], "art": "",
+                 "note": "A mod folder on your Frame. Its maps, models and sounds work, but Quake3Quest always uses its own game "
+                         "rules, so a mod that changes those won't play as intended."}
+                for folder in dict.fromkeys(k.split("/")[0] for k in self.files) if folder not in self.spec["folders"]]
+
+    def sets(self):
+        patch = {k["file"] for k in self.spec["paks"]}
+        files = {k: v for k, v in self.files.items() if k.split("/")[1] not in self.spec["own"]}  # the port puts its own back
+        out = [("Quake III Arena", [v for k, v in files.items() if k in patch]),
+               ("Team Arena", [v for k, v in files.items() if k.startswith("missionpack/")])]
+        # saved games, settings, recordings and screenshots stay
+        out += [(f"Mod: {g['title']}", [f for f in self._walk(g["game"]) if not f.lower().endswith((".cfg", ".sav", ".dm_68", ".jpg", ".tga"))])
+                for g in self._found_games()]
+        return out + [(v.split("/")[1], [v]) for k, v in files.items() if k.startswith("baseq3/") and k not in patch]
+
+    def command(self, game, settings):
+        self._check(game)
+        root = f"/sdcard/{self.spec['folder']}/"
+        # Without fs_homepath the engine can't make its save folder and hangs. The sharpness is always there because the
+        # engine remembers the last one, so leaving it out wouldn't bring the normal one back.
+        values = {"fs_basepath": root, "fs_homepath": root, "fs_game": game["game"], "fs_basegame": self.BASE,
+                  "vr_superSampling": f"{settings['supersampling']:g}"}
+        for v in values.values():
+            quote(v)  # refuses quote marks
+        # a "+" outside quotes would start the next setting
+        return " ".join(f'+set {k} "{v}"' if re.search(r"[\s+]", v) else f"+set {k} {v}" for k, v in values.items())
+
+
 class RazePort(Port):
     """RazeXR: every game is a main file in a folder of its own.
 
@@ -375,7 +449,7 @@ class RazePort(Port):
         return self._join([self.spec["program"], *self._quality(settings), *args])
 
 
-STYLES = {"doom": DoomPort, "quake": QuakePort, "raze": RazePort}
+STYLES = {"doom": DoomPort, "quake": QuakePort, "quake3": Quake3Port, "raze": RazePort}
 
 
 class State:

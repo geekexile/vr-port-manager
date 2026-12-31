@@ -14,6 +14,7 @@ from portmanager import files  # noqa: E402
 from portmanager.files import DropFolder, check_file, check_game, installed, remove  # noqa: E402
 from portmanager.port import Port, PortError  # noqa: E402
 
+BSP3 = b"IBSP\x2e\0\0\0map"
 BSP = b"\x1d\0\0\0map"
 
 
@@ -60,8 +61,8 @@ class Base(unittest.TestCase):
         self.home = Path(tmp.name)
         self.drop = DropFolder(self.home / "drop", settle=0)
         self.drop.path.mkdir()
-        self.doom, self.quake, self.raze = self.ports = [
-            Port.load(ROOT / f"ports/{i}.json", data=self.home / i) for i in ("questzdoom", "quakequest", "razexr")]
+        self.doom, self.quake, self.raze, self.quake3 = self.ports = [
+            Port.load(ROOT / f"ports/{i}.json", data=self.home / i) for i in ("questzdoom", "quakequest", "razexr", "quake3quest")]
         for p in self.ports:
             p.data.mkdir()
 
@@ -122,6 +123,52 @@ class Recognize(Base):
         self.assertEqual(self.tree(self.quake), ["Arcane 1_5/maps/start.bsp", "Arcane 1_5/progs.dat", "id1/pak0.pak"])
         g = self.quake.game("folder:Arcane 1_5")
         self.assertEqual(self.quake.command(g, self.quake.spec["defaults"]), 'quake -game "Arcane 1_5"')
+
+    def quake3_paks(self):
+        """Made-up paks with their sizes put in the catalogue, because the real ones are recognized by size."""
+        paks = [zip_of({"maps/q3ctf1.bsp": BSP3})] + [zip_of({"vm/ui.qvm": b"x" * i}) for i in range(1, 9)]
+        for k, p in zip(self.quake3.spec["paks"], paks):
+            k["size"] = len(p)
+        return paks
+
+    def test_quake3_with_team_arena(self):
+        for i, p in enumerate(self.quake3_paks()):
+            self.put(f"Quake III Arena/baseq3/{'PAK0.PK3' if not i else f'pak{i}.pk3'}", p)
+        self.put("Quake III Arena/quake3.exe", b"MZ")
+        self.put("Quake III Arena/baseq3/mymap.pk3", zip_of({"maps/mymap.bsp": BSP3}))
+        for i in range(4):
+            self.put(f"Quake III Arena/missionpack/pak{i}.pk3", zip_of({"vm/ui.qvm": b"y", **({} if i else {"maps/mpteam1.bsp": BSP3})}))
+        self.assertEqual(sorted(self.scan()), ["Quake III Arena", "Team Arena", "mymap.pk3"])
+        self.bring_all()
+        self.assertEqual(self.tree(self.quake3), ["baseq3/mymap.pk3", *(f"baseq3/pak{i}.pk3" for i in range(9)),
+                                                  *(f"missionpack/pak{i}.pk3" for i in range(4))])
+        self.assertEqual([g["title"] for g in self.quake3.games if g["missing"]], [])
+        self.assertEqual(self.left(), ["Quake III Arena/quake3.exe"])
+
+    def test_quake3_maps_and_mods(self):
+        one = zip_of({"maps/one.bsp": BSP3, "sprites/a.tga": b"x"})
+        self.put("one.zip", zip_of({"one.pk3": one, "readme.txt": b"hi"}))
+        self.put("announcer.pk3", zip_of({"sound/feedback/fight.wav": b"x"}))
+        self.put("pack/lvl.pk3", zip_of({"scripts/arenas.txt": b"x"}))
+        self.put("pack/description.txt", b"The pack")
+        self.put("cpma.zip", zip_of({"z-cpma.pk3": zip_of({"vm/cgame.qvm": b"x"}), "cfg/a.cfg": b"x", "setup.exe": b"MZ"}))
+        self.bring_all()
+        self.assertEqual(self.tree(self.quake3), ["baseq3/announcer.pk3", "baseq3/one.pk3", "cpma/cfg/a.cfg", "cpma/z-cpma.pk3",
+                                                  "pack/description.txt", "pack/lvl.pk3"])
+        self.assertEqual({g["title"] for g in self.quake3.games if g["group"] == "found"}, {"cpma", "The pack"})
+        self.assertEqual(self.tree(self.doom), [])
+
+    def test_pk3_files_of_other_games_and_wrong_paks(self):
+        self.quake3_paks()
+        self.put("rtcw.pk3", zip_of({"maps/escape1.bsp": b"IBSP\x2f\0\0\0", "scripts/a.shader": b"x"}))
+        self.put("jka.pk3", zip_of({"models/players/a/model.glm": b"x", "scripts/a.shader": b"x"}))
+        self.put("doom.pk3", zip_of({"zscript.txt": b"x", "models/players/a.md3": b"x"}))
+        self.put("pak0.pk3", zip_of({"maps/q3dm1.bsp": BSP3}))
+        self.put("pak2.pk3", zip_of({"vm/ui.qvm": b"from somewhere else"}))
+        self.put("pak3.pk3", zip_of({"vm/ui.qvm": b"x"})[:-9])
+        self.scan()
+        self.assertEqual([(i.port.id, i.state) for i in self.items], [("quake3quest", "problem")] * 3 + [("questzdoom", "new")])
+        self.assertEqual(sorted(self.unknown), ["jka.pk3", "rtcw.pk3"])
 
     def test_doom_files(self):
         self.put("doom2.wad", wad(b"IWAD", "MAP01"))
@@ -255,6 +302,26 @@ class CheckAndRemove(Base):
     def test_wrong_pack_in_the_folder(self):
         self.put("hipnotic/pak0.pak", PAK0, self.quake.data)
         self.assertEqual(check_file(self.quake, "hipnotic/pak0.pak")[0], "bad")
+
+    def test_quake3_files(self):
+        paks = Recognize.quake3_paks(self)
+        for i, p in enumerate(paks):
+            self.put(f"baseq3/pak{i}.pk3", p, self.quake3.data)
+        self.put("baseq3/pakQ3Q.pk3", zip_of({"glsl/a": b"x"}), self.quake3.data)
+        self.put("baseq3/two.PK3", zip_of({"maps/a.bsp": BSP3, "maps/b.bsp": BSP3}), self.quake3.data)
+        self.put("baseq3/cut.pk3", zip_of({"maps/a.bsp": BSP3})[:-9], self.quake3.data)
+        self.put("pack/lvl.pk3", zip_of({"scripts/arenas.txt": b"x"}), self.quake3.data)
+        self.put("pack/q3config.cfg", b"mine", self.quake3.data)
+        self.put("pack/description.txt", b"The pack", self.quake3.data)
+        self.assertEqual(check_game(self.quake3, self.quake3.game("quake3"))[0], "ok")
+        e = {e["title"]: e for e in installed(self.quake3)}
+        self.assertEqual(sorted(e), ["Mod: The pack", "Quake III Arena", "cut.pk3", "two.PK3"])
+        self.assertEqual((e["two.PK3"]["text"], e["cut.pk3"]["state"], e["Mod: The pack"]["games"]), ("2 maps", "bad", ["The pack"]))
+        remove(self.quake3, e["Mod: The pack"]["id"])
+        self.assertEqual([f for f in self.tree(self.quake3) if f.startswith("pack")], ["pack/q3config.cfg"])
+        with open(self.quake3.data / "baseq3/pak0.pk3", "wb") as f:
+            f.write(paks[0] + b" ")
+        self.assertEqual(check_file(self.quake3, "baseq3/pak0.pk3")[0], "note")
 
     def test_remove_only_what_was_asked(self):
         self.put("id1/pak0.pak", PAK0, self.quake.data)

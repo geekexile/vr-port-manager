@@ -322,7 +322,7 @@ class Backend(QObject):
         out = []
         for e in self._installed:
             name = e["files"][0] if len(e["files"]) == 1 else f"{len(e['files'])} files"
-            used = [g for g in e["games"] if g != e["title"]]
+            used = [g for g in e["games"] if g != e["title"] and not e["title"].endswith(": " + g)]
             used = "Used by " + ", ".join(used[:3]) + (f" and {len(used) - 3} more" if len(used) > 3 else "") if used else ""
             text = "" if e["text"] == e["title"] else e["text"]
             out.append({"id": e["id"], "title": e["title"], "problem": e["state"] == "bad",
