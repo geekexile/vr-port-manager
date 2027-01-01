@@ -1508,5 +1508,840 @@
   "skulltag_actors.pk3",
   "stannouncerpack.pk3",
   "cheques-old.pk3"
+ ],
+ "get_groups": [
+  {
+   "id": "games",
+   "title": "Games"
+  },
+  {
+   "id": "maps",
+   "title": "Map packs"
+  },
+  {
+   "id": "conversions",
+   "title": "Total conversions"
+  },
+  {
+   "id": "mods",
+   "title": "Weapons, looks and sound"
+  }
+ ],
+ "get": [
+  {
+   "id": "freedoom",
+   "title": "Freedoom: Phase 1 and 2",
+   "group": "games",
+   "from": "github.com",
+   "urls": [
+    "https://github.com/freedoom/freedoom/releases/download/v0.12.1/freedoom-0.12.1.zip"
+   ],
+   "size": 21996221,
+   "sha256": "f42c6810fc89b0282de1466c2c9c7c9818031a8d556256a6db1b69f6a77b5806",
+   "files": [
+    "wads/freedoom1.wad",
+    "wads/freedoom2.wad"
+   ]
+  },
+  {
+   "id": "hacx",
+   "title": "Hacx",
+   "group": "games",
+   "from": "drnostromo.com",
+   "urls": [
+    "https://drnostromo.com/hacx/files/hacx12.zip"
+   ],
+   "size": 7731658,
+   "sha256": "70d25e8f4b48906759db32213927859a99b3b045d3291d468357b225d64cbf8b",
+   "files": [
+    "wads/HACX.WAD"
+   ]
+  },
+  {
+   "id": "square",
+   "title": "The Adventures of Square",
+   "group": "games",
+   "from": "adventuresofsquare.com",
+   "urls": [
+    "http://adventuresofsquare.com/downloads/square-ep2-pk3-2.1.zip"
+   ],
+   "size": 44161687,
+   "sha256": "6cd3167f7d9eeb1ca288997d5a9d7d3a489563e4576ba36a9fc35501c91a0ea5",
+   "files": [
+    "wads/square1.pk3"
+   ]
+  },
+  {
+   "id": "sigil",
+   "title": "Sigil",
+   "group": "games",
+   "from": "romero.com",
+   "urls": [
+    "https://romero.com/s/SIGIL_v1_21.zip"
+   ],
+   "size": 3251831,
+   "sha256": "ac7a507845c9c703e07950a6ec1f076a931f99c3112721d0956bcea780a34fda",
+   "files": [
+    "mods/SIGIL_v1_21.wad"
+   ]
+  },
+  {
+   "id": "sigil2",
+   "title": "Sigil II",
+   "group": "games",
+   "from": "romero.com",
+   "urls": [
+    "https://romero.com/s/SIGIL_II_V1_0.zip"
+   ],
+   "size": 2012026,
+   "sha256": "41741ce797e6faf9ebd0e3d577b5eaf9a648b64d850fbd741c1b9c28d8461017",
+   "files": [
+    "mods/SIGIL_II_V1_0.WAD"
+   ]
+  },
+  {
+   "id": "av",
+   "title": "Alien Vendetta",
+   "group": "maps",
+   "from": "the idgames archive",
+   "urls": [
+    "https://youfailit.net/pub/idgames/levels/doom2/megawads/av.zip",
+    "https://www.gamers.org/pub/idgames/levels/doom2/megawads/av.zip",
+    "https://ftpmirror1.infania.net/pub/idgames/levels/doom2/megawads/av.zip"
+   ],
+   "size": 9041333,
+   "sha256": "5c5382cc50b565946b6725b3058cc1fdefe7367ee3067808068900117aabf8fc",
+   "files": [
+    "mods/AV.WAD"
+   ]
+  },
+  {
+   "id": "btsx1",
+   "title": "Back to Saturn X, Episode 1",
+   "group": "maps",
+   "from": "the idgames archive",
+   "urls": [
+    "https://youfailit.net/pub/idgames/levels/doom2/megawads/btsx_e1.zip",
+    "https://www.gamers.org/pub/idgames/levels/doom2/megawads/btsx_e1.zip",
+    "https://ftpmirror1.infania.net/pub/idgames/levels/doom2/megawads/btsx_e1.zip"
+   ],
+   "size": 18652774,
+   "sha256": "9f6d2fba63e20e2fddd5a1012813da1087b751f9311d3d8bf4757f69373c2c9a",
+   "files": [
+    "mods/btsx_e1a.wad",
+    "mods/btsx_e1b.wad"
+   ]
+  },
+  {
+   "id": "btsx2",
+   "title": "Back to Saturn X, Episode 2",
+   "group": "maps",
+   "from": "the idgames archive",
+   "urls": [
+    "https://youfailit.net/pub/idgames/levels/doom2/megawads/btsx_e2.zip",
+    "https://www.gamers.org/pub/idgames/levels/doom2/megawads/btsx_e2.zip",
+    "https://ftpmirror1.infania.net/pub/idgames/levels/doom2/megawads/btsx_e2.zip"
+   ],
+   "size": 27988469,
+   "sha256": "2365b9ff5884027523553519830884cc85106c483fdf19c0f2bbe75155b60331",
+   "files": [
+    "mods/btsx_e2a.wad",
+    "mods/btsx_e2b.wad"
+   ]
+  },
+  {
+   "id": "cchest2",
+   "title": "Community Chest 2",
+   "group": "maps",
+   "from": "the idgames archive",
+   "urls": [
+    "https://youfailit.net/pub/idgames/levels/doom2/Ports/megawads/cchest2.zip",
+    "https://www.gamers.org/pub/idgames/levels/doom2/Ports/megawads/cchest2.zip",
+    "https://ftpmirror1.infania.net/pub/idgames/levels/doom2/Ports/megawads/cchest2.zip"
+   ],
+   "size": 8915095,
+   "sha256": "db6bbb7f25ae6cc9ea420c60745dc11c6d408029f11ed84d06182f17ce434b54",
+   "files": [
+    "mods/Cchest2.wad"
+   ]
+  },
+  {
+   "id": "dtwid",
+   "title": "Doom the Way id Did",
+   "group": "maps",
+   "from": "the idgames archive",
+   "urls": [
+    "https://youfailit.net/pub/idgames/levels/doom/megawads/dtwid.zip",
+    "https://www.gamers.org/pub/idgames/levels/doom/megawads/dtwid.zip",
+    "https://ftpmirror1.infania.net/pub/idgames/levels/doom/megawads/dtwid.zip"
+   ],
+   "size": 2005606,
+   "sha256": "122b50713026a05423776e5c1330770f74a371d4236c63497f0f7f64bc9a62cb",
+   "files": [
+    "mods/DTWID.wad"
+   ]
+  },
+  {
+   "id": "d2twid",
+   "title": "Doom 2 the Way id Did",
+   "group": "maps",
+   "from": "the idgames archive",
+   "urls": [
+    "https://youfailit.net/pub/idgames/levels/doom2/megawads/d2twid.zip",
+    "https://www.gamers.org/pub/idgames/levels/doom2/megawads/d2twid.zip",
+    "https://ftpmirror1.infania.net/pub/idgames/levels/doom2/megawads/d2twid.zip"
+   ],
+   "size": 1964344,
+   "sha256": "e5ef240143640e537ab5b47239967ec9e70ba84a314ee40d3a2acb66757aed32",
+   "files": [
+    "mods/D2TWID.wad"
+   ]
+  },
+  {
+   "id": "gd",
+   "title": "Going Down",
+   "group": "maps",
+   "from": "the idgames archive",
+   "urls": [
+    "https://youfailit.net/pub/idgames/levels/doom2/Ports/megawads/gd.zip",
+    "https://www.gamers.org/pub/idgames/levels/doom2/Ports/megawads/gd.zip",
+    "https://ftpmirror1.infania.net/pub/idgames/levels/doom2/Ports/megawads/gd.zip"
+   ],
+   "size": 8832905,
+   "sha256": "48accac85af296534565e4c6cbc4cb7312e70756012c327b3d7c1c14c9872dc9",
+   "files": [
+    "mods/gd.wad"
+   ]
+  },
+  {
+   "id": "scythe2",
+   "title": "Scythe 2",
+   "group": "maps",
+   "from": "the idgames archive",
+   "urls": [
+    "https://youfailit.net/pub/idgames/levels/doom2/Ports/megawads/scythe2.zip",
+    "https://www.gamers.org/pub/idgames/levels/doom2/Ports/megawads/scythe2.zip",
+    "https://ftpmirror1.infania.net/pub/idgames/levels/doom2/Ports/megawads/scythe2.zip"
+   ],
+   "size": 10584383,
+   "sha256": "0d5c1ab9d0152f5f1cf7a0d4ca2f41f5a6ac2986fa6ee850504d1d49e020cd8d",
+   "files": [
+    "mods/scythe2.wad"
+   ]
+  },
+  {
+   "id": "mayhem17",
+   "title": "Super Mayhem 17",
+   "group": "maps",
+   "from": "the idgames archive",
+   "urls": [
+    "https://youfailit.net/pub/idgames/levels/doom2/Ports/megawads/mayhem17.zip",
+    "https://www.gamers.org/pub/idgames/levels/doom2/Ports/megawads/mayhem17.zip",
+    "https://ftpmirror1.infania.net/pub/idgames/levels/doom2/Ports/megawads/mayhem17.zip"
+   ],
+   "size": 8069312,
+   "sha256": "c57b5031348306386825a3e335c1c4a9c25de6e8d4e3894ae6f4f1b83545775d",
+   "files": [
+    "mods/mayhem17.wad",
+    "mods/mayhem17_updatev1.wad"
+   ]
+  },
+  {
+   "id": "sid",
+   "title": "Suspended in Dusk",
+   "group": "maps",
+   "from": "the idgames archive",
+   "urls": [
+    "https://youfailit.net/pub/idgames/levels/doom2/s-u/sid.zip",
+    "https://www.gamers.org/pub/idgames/levels/doom2/s-u/sid.zip",
+    "https://ftpmirror1.infania.net/pub/idgames/levels/doom2/s-u/sid.zip"
+   ],
+   "size": 1924885,
+   "sha256": "a6784083ed1bb418918a0ae7f0d4bb59a71935257cdf46712960b817fc2c34f1",
+   "files": [
+    "mods/sid.wad"
+   ]
+  },
+  {
+   "id": "unloved",
+   "title": "Unloved",
+   "group": "maps",
+   "from": "the idgames archive",
+   "urls": [
+    "https://youfailit.net/pub/idgames/levels/doom2/Ports/s-u/unloved.zip",
+    "https://www.gamers.org/pub/idgames/levels/doom2/Ports/s-u/unloved.zip",
+    "https://ftpmirror1.infania.net/pub/idgames/levels/doom2/Ports/s-u/unloved.zip"
+   ],
+   "size": 42916273,
+   "sha256": "51888638202d7e6063173c01c3177dec33feacbf00c5e82a7db057e50c78a52a",
+   "files": [
+    "mods/unloved.pk3"
+   ]
+  },
+  {
+   "id": "ghosted2",
+   "title": "Ghosted 2",
+   "group": "conversions",
+   "from": "github.com",
+   "urls": [
+    "https://github.com/iAmErmac/Ghosted2-VR/releases/download/v2.2/ghosted2-vr-v2.2.pk3"
+   ],
+   "size": 132065246,
+   "sha256": "0cd7d59ade6bd636681cc16b331d8650ef776b94b389f5220db9276e8888f7a2",
+   "files": [
+    "mods/ghosted2-vr-v2.2.pk3"
+   ]
+  },
+  {
+   "id": "gzpt",
+   "title": "GZ P.T.",
+   "group": "conversions",
+   "from": "github.com",
+   "urls": [
+    "https://github.com/iAmErmac/GZPT-VR/releases/download/v1.0/GZPT-vr-v1.0.pk3"
+   ],
+   "size": 43554775,
+   "sha256": "cb1bb31a5efb560c871a1e6d08d6be505635873897a4ea1151056a3d21669274",
+   "files": [
+    "mods/GZPT-vr-v1.0.pk3"
+   ]
+  },
+  {
+   "id": "hocus",
+   "title": "Hocus Pocus Doom",
+   "group": "conversions",
+   "from": "the idgames archive",
+   "urls": [
+    "https://youfailit.net/pub/idgames/levels/doom2/Ports/megawads/hocus.zip",
+    "https://www.gamers.org/pub/idgames/levels/doom2/Ports/megawads/hocus.zip",
+    "https://ftpmirror1.infania.net/pub/idgames/levels/doom2/Ports/megawads/hocus.zip"
+   ],
+   "size": 36237700,
+   "sha256": "d4fa3e652c98ed93026e9f3609a0135ac1b19b783a44d203a39f7c707381473f",
+   "files": [
+    "mods/HOCUS.pk3"
+   ]
+  },
+  {
+   "id": "legend",
+   "title": "Legend of Doom",
+   "group": "conversions",
+   "from": "github.com",
+   "urls": [
+    "https://github.com/baggyg/legend-of-doom/releases/download/v1.1.0vr/legend-of-doom.pk3"
+   ],
+   "size": 8631305,
+   "sha256": "eb3215390ece521fce1378c3442e776a111bf9a599f7f46ed010c3575a363775",
+   "files": [
+    "mods/legend-of-doom.pk3"
+   ]
+  },
+  {
+   "id": "splatter",
+   "title": "Splatterhouse VR",
+   "group": "conversions",
+   "from": "github.com",
+   "urls": [
+    "https://github.com/iAmErmac/Splatterhouse-VR/releases/download/v1.0/splatterhouse-vr-v1.0.pk3"
+   ],
+   "size": 147909839,
+   "sha256": "ce03dbdf2cbd5472ced1db3d174b4b273da9ab3927c29b7957974d41d9567622",
+   "files": [
+    "mods/splatterhouse-vr-v1.0.pk3"
+   ]
+  },
+  {
+   "id": "tcotda",
+   "title": "The City of the Damned",
+   "group": "conversions",
+   "from": "github.com",
+   "urls": [
+    "https://github.com/iAmErmac/TCOTDA-VR/releases/download/v1.0/tcotda-vr-v1.0.pk3"
+   ],
+   "size": 45322580,
+   "sha256": "da4d27330dbc429bed5c07e27758e9c2f796a17c96ac8a39024d4c8a0ccebf73",
+   "files": [
+    "mods/tcotda-vr-v1.0.pk3"
+   ]
+  },
+  {
+   "id": "wolf3d",
+   "title": "Wolfenstein 3D",
+   "group": "conversions",
+   "from": "afadoomer.com",
+   "urls": [
+    "https://www.afadoomer.com/wolf3d/files/Wolf3D_TC_2.0.2.zip"
+   ],
+   "size": 5385338,
+   "sha256": "5bf2c8fc1e923b1128df5d2c08027d64575e2b08cae957e69d4065ea8bab25b1",
+   "files": [
+    "mods/Wolf3D.pk7",
+    "mods/Wolf3D_Common.pk7",
+    "mods/Wolf3D_HighRes.pk7",
+    "mods/Wolf3D_Resources.pk3"
+   ]
+  },
+  {
+   "id": "zblood",
+   "title": "ZBlood: Bloody Hell",
+   "group": "conversions",
+   "from": "github.com",
+   "urls": [
+    "https://github.com/iAmErmac/ZBlood-VR/releases/download/v1.0/ZBloody_Hell_v1915.zip"
+   ],
+   "size": 70878590,
+   "sha256": "22918aa033d07770776c96cd7bf9905a7ac46d8be50cacc9be21a3dad510c0b1",
+   "files": [
+    "mods/ZBloody_Hell_v1915.pk3"
+   ]
+  },
+  {
+   "id": "zbloodw",
+   "title": "VR weapons for ZBlood",
+   "group": "mods",
+   "from": "github.com",
+   "urls": [
+    "https://github.com/iAmErmac/ZBlood-VR/releases/download/v1.1/zblood-vr-weapons-v1.1.pk3"
+   ],
+   "size": 25447957,
+   "sha256": "f5cc9bbf806ae2298dc195e753921eb7c016be53cef51dc97ef134dae620aa56",
+   "files": [
+    "mods/zblood-vr-weapons-v1.1.pk3"
+   ]
+  },
+  {
+   "id": "hdvr",
+   "title": "3D VR weapons",
+   "group": "mods",
+   "from": "github.com",
+   "urls": [
+    "https://github.com/iAmErmac/Universal_Doom_3DWeapons_VR/releases/download/v1.0.0/HDVRweapons_Quest_Plus_v1.0.pk3"
+   ],
+   "size": 26043156,
+   "sha256": "876886ba53b25f2c8fd069849e0e0a5fa1b4450e94971da9ba12046c986e83b3",
+   "files": [
+    "mods/HDVRweapons_Quest_Plus_v1.0.pk3"
+   ]
+  },
+  {
+   "id": "brvr",
+   "title": "VR weapons for Brutal Doom",
+   "group": "mods",
+   "from": "github.com",
+   "urls": [
+    "https://github.com/ajantaju/br_vr/releases/download/RC2/BR_VR_Quest_RC2.zip"
+   ],
+   "size": 60258164,
+   "sha256": "9d9ea0dbcc6ce20f159f3bf59715e35d3e6044b2850f5352385a7e4194732e7d",
+   "files": [
+    "mods/BR_VR_Quest_RC2.zip"
+   ]
+  },
+  {
+   "id": "bd64w",
+   "title": "VR weapons for Brutal Doom 64",
+   "group": "mods",
+   "from": "github.com",
+   "urls": [
+    "https://github.com/ajantaju/br_vr/releases/download/B35/BR_VR_BD64_Quest.zip"
+   ],
+   "size": 24443711,
+   "sha256": "8957136694494078830fe0824fbb690457ef223e7f79ebd1ea066a0a0dc338c5",
+   "files": [
+    "mods/BR_VR_BD64_Quest.zip"
+   ]
+  },
+  {
+   "id": "brmeat",
+   "title": "VR weapons for MeatGrinder",
+   "group": "mods",
+   "from": "github.com",
+   "urls": [
+    "https://github.com/ajantaju/br_vr/releases/download/RC1/BR_VR_MeatGrinder.zip"
+   ],
+   "size": 4010847,
+   "sha256": "aa3be6f6d2e11144ab2b03a56a409a2bdbcbfac0a21d45c3f43345e938319ccc",
+   "files": [
+    "mods/BR_VR_MeatGrinder.zip"
+   ]
+  },
+  {
+   "id": "bwolfw",
+   "title": "VR weapons for Brutal Wolfenstein",
+   "group": "mods",
+   "from": "github.com",
+   "urls": [
+    "https://github.com/ajantaju/br_vr/raw/master/VR_ZMC_BrutalWolf.zip"
+   ],
+   "size": 20148680,
+   "sha256": "730b3f39cc1c75aab90fc14c12c0c4950ac7decbbead0edb029dc5b1ff2bc663",
+   "files": [
+    "mods/VR_ZMC_BrutalWolf.zip"
+   ]
+  },
+  {
+   "id": "d64w",
+   "title": "VR weapons for Doom 64 Retribution",
+   "group": "mods",
+   "from": "github.com",
+   "urls": [
+    "https://github.com/ajantaju/br_vr/raw/master/D64Retribution.zip"
+   ],
+   "size": 24438869,
+   "sha256": "6d366acffae05eb54e0fa256c356481da3907e3e86fe62d2352364e18063cdf0",
+   "files": [
+    "mods/D64Retribution.zip"
+   ]
+  },
+  {
+   "id": "hacxw",
+   "title": "VR weapons for Hacx",
+   "group": "mods",
+   "from": "github.com",
+   "urls": [
+    "https://github.com/ajantaju/br_vr/raw/master/HacX.zip"
+   ],
+   "size": 9615066,
+   "sha256": "c58b7a0ac9902b449c5279e8a1549ffbc73481f6b1bb991552b98dc4a8e13e1f",
+   "files": [
+    "mods/HacX.zip"
+   ]
+  },
+  {
+   "id": "holo",
+   "title": "Tacticool holosight for Brutal Doom",
+   "group": "mods",
+   "from": "github.com",
+   "urls": [
+    "https://github.com/ajantaju/br_vr/raw/master/BR_TactiCool_Replacer.zip"
+   ],
+   "size": 5512833,
+   "sha256": "dcfc67308c837b2183218b591608de3788d0e9a885dc532b5fcec3dd1f736408",
+   "files": [
+    "mods/BR_TactiCool_Replacer.zip"
+   ]
+  },
+  {
+   "id": "wheel",
+   "title": "Weapon wheel",
+   "group": "mods",
+   "from": "github.com",
+   "urls": [
+    "https://github.com/iAmErmac/PyWeaponWheel-VR/releases/download/v0.5-vr/PyWeaponWheel-v0.5-vr.pk3"
+   ],
+   "size": 625625,
+   "sha256": "98a081be01ddb7597bb14ef76a234783761d06858ac8a21f8186c305991d3608",
+   "files": [
+    "mods/PyWeaponWheel-v0.5-vr.pk3"
+   ]
+  },
+  {
+   "id": "parallax",
+   "title": "Parallax textures",
+   "group": "mods",
+   "from": "github.com",
+   "urls": [
+    "https://github.com/iAmErmac/Voxel-Doom-VR/releases/download/v2.4/Parallax-Textures_lzd_v2.4.pk3"
+   ],
+   "size": 4536523,
+   "sha256": "5915c56e13121eae689aecfffc5c30a87f0e8d592748d43059f000d7afca2047",
+   "files": [
+    "mods/Parallax-Textures_lzd_v2.4.pk3"
+   ]
+  },
+  {
+   "id": "sfx",
+   "title": "Remastered sounds",
+   "group": "mods",
+   "from": "perkristian.net",
+   "urls": [
+    "https://www.perkristian.net/sounds/pk_doom_sfx.zip"
+   ],
+   "size": 1892693,
+   "sha256": "b66f856d3cd2758f2867588d8f3a0ff231f02d1846bfe5fa5bc4b03932ac105c",
+   "files": [
+    "mods/pk_doom_sfx_20120224.wad"
+   ]
+  }
+ ],
+ "by_hand": [
+  {
+   "title": "3D items",
+   "page": "moddb.com/downloads/start/194138",
+   "files": [
+    "mods/Classic_3DModels.pk3"
+   ]
+  },
+  {
+   "title": "3D monsters",
+   "page": "moddb.com/downloads/start/194137",
+   "files": [
+    "mods/Classic_3DMonsters.pk3"
+   ]
+  },
+  {
+   "title": "AI upscaled textures",
+   "page": "moddb.com/downloads/start/194344",
+   "files": [
+    "mods/NeuralUpscale2x_v1.0.pk3"
+   ]
+  },
+  {
+   "title": "Alekk's 3D guns",
+   "page": "moddb.com/addons/start/272479",
+   "files": [
+    "mods/alek_DoomGuns_v1.1a.pk3"
+   ]
+  },
+  {
+   "title": "Aliens Eradication",
+   "page": "moddb.com/downloads/start/193618",
+   "files": [
+    "mods/ALIENSERADICATIONRC1RELEASE.wad",
+    "mods/KKALIENTRILOGLYPAYLDEDRC1RELEASE.pk3"
+   ]
+  },
+  {
+   "title": "Ashes 2063, Episode 1",
+   "page": "moddb.com/downloads/start/226759",
+   "files": [
+    "mods/AshesSAMenu.pk3",
+    "mods/Ashes2063EnrichedFDPatch.pk3",
+    "mods/Ashes2063Enriched2_23.pk3"
+   ]
+  },
+  {
+   "title": "Bolognese gore",
+   "page": "moddb.com/downloads/start/171168",
+   "files": [
+    "mods/sm4BBgorev3.pk3"
+   ]
+  },
+  {
+   "title": "Brutal Doom",
+   "page": "moddb.com/downloads/start/194554",
+   "files": [
+    "mods/brutalv21.pk3"
+   ]
+  },
+  {
+   "title": "Brutal Doom 64",
+   "page": "moddb.com/downloads/start/113435",
+   "files": [
+    "mods/bd64gamev2.pk3",
+    "mods/bd64mapsV2.pk3",
+    "mods/ZD64MUSIC.PK3"
+   ]
+  },
+  {
+   "title": "Brutal Doom monsters",
+   "page": "moddb.com/downloads/start/179866",
+   "files": [
+    "mods/bd21monstersonlyfix.pk3"
+   ]
+  },
+  {
+   "title": "Brutal Wolfenstein",
+   "page": "moddb.com/downloads/start/171037",
+   "files": [
+    "mods/ZMC-BWFinal.pk3"
+   ]
+  },
+  {
+   "title": "Bullet time",
+   "page": "moddb.com/addons/start/125210",
+   "files": [
+    "mods/SlomoBulletTime_Ultimate_R3.1c.pk3"
+   ]
+  },
+  {
+   "title": "Castlevania: Simon's Destiny",
+   "page": "moddb.com/addons/start/195416",
+   "files": [
+    "mods/Castlevania.ipk3"
+   ]
+  },
+  {
+   "title": "Chex Quest 3",
+   "page": "moddb.com/downloads/start/15691",
+   "files": [
+    "wads/chex3.wad"
+   ]
+  },
+  {
+   "title": "Classic VR weapons",
+   "page": "moddb.com/downloads/start/194134",
+   "files": [
+    "mods/Classic_Weapons.pk3"
+   ]
+  },
+  {
+   "title": "Doom 64 Retribution",
+   "page": "moddb.com/downloads/start/170502",
+   "files": [
+    "mods/D64RTR[v1.5].WAD"
+   ]
+  },
+  {
+   "title": "Doom 64 Retribution music",
+   "page": "moddb.com/addons/start/123039",
+   "files": [
+    "mods/D64MUS.PK3"
+   ]
+  },
+  {
+   "title": "Doom II music remake",
+   "page": "moddb.com/addons/start/182501",
+   "files": [
+    "mods/Doom2MusicBrandonWiebe.wad"
+   ]
+  },
+  {
+   "title": "Duke Nukem 3D makeover",
+   "page": "moddb.com/downloads/start/194209",
+   "files": [
+    "mods/DukeNukem3D_TC.pk3"
+   ]
+  },
+  {
+   "title": "HacX AI upscaled textures",
+   "page": "moddb.com/downloads/start/193838",
+   "files": [
+    "mods/HacX_GFX_Overhaul.pk3"
+   ]
+  },
+  {
+   "title": "Hell on Earth Starter Pack",
+   "page": "moddb.com/downloads/start/95669",
+   "files": [
+    "mods/hellonearthstarterpack.wad"
+   ]
+  },
+  {
+   "title": "Heretic texture pack (gz)",
+   "page": "moddb.com/addons/start/189684",
+   "files": [
+    "mods/heretic_gz.pk3"
+   ]
+  },
+  {
+   "title": "Heretic VR weapons",
+   "page": "moddb.com/downloads/start/194141",
+   "files": [
+    "mods/HereticVRWeapons.pk3"
+   ]
+  },
+  {
+   "title": "Hexen neural textures",
+   "page": "moddb.com/downloads/start/225048",
+   "files": [
+    "mods/hexen_gz_v4.pk3"
+   ]
+  },
+  {
+   "title": "Hexen VR weapons",
+   "page": "moddb.com/addons/start/272500",
+   "files": [
+    "mods/hexen_VR_weapons_Ermac_WIP.pk3"
+   ]
+  },
+  {
+   "title": "Hi-res textures (light)",
+   "page": "moddb.com/downloads/start/143759",
+   "files": [
+    "mods/textv1.b.pk3"
+   ]
+  },
+  {
+   "title": "IDKFA soundtrack",
+   "page": "moddb.com/downloads/start/194632",
+   "files": [
+    "mods/IDKFAv2.wad"
+   ]
+  },
+  {
+   "title": "Isabelle companion",
+   "page": "moddb.com/downloads/start/195853",
+   "files": [
+    "mods/ISABELLE.pk3"
+   ]
+  },
+  {
+   "title": "Maps of Chaos",
+   "page": "moddb.com/addons/start/63294",
+   "files": [
+    "mods/mapsofchaos.wad"
+   ]
+  },
+  {
+   "title": "MeatGrinder",
+   "page": "moddb.com/downloads/start/186619",
+   "files": [
+    "mods/meatgrinderV2C.pk3"
+   ]
+  },
+  {
+   "title": "Nash Gore Next",
+   "page": "moddb.com/addons/start/272513",
+   "files": [
+    "mods/nashgore_lzd.pk3"
+   ]
+  },
+  {
+   "title": "Pirate Doom",
+   "page": "moddb.com/downloads/start/120561",
+   "files": [
+    "mods/Pirates!.wad"
+   ]
+  },
+  {
+   "title": "Project Osiris",
+   "page": "moddb.com/downloads/start/254801",
+   "files": [
+    "wads/osiris.ipk3"
+   ]
+  },
+  {
+   "title": "Return of the Triad",
+   "page": "moddb.com/downloads/start/36543",
+   "files": [
+    "wads/rott_tc_full.pk3"
+   ]
+  },
+  {
+   "title": "UAC Ultra",
+   "page": "moddb.com/addons/start/68434",
+   "files": [
+    "mods/uacultra.wad"
+   ]
+  },
+  {
+   "title": "Venturous",
+   "page": "moddb.com/downloads/start/272475",
+   "files": [
+    "mods/Venturous 1.5.2.pk3"
+   ]
+  },
+  {
+   "title": "Voxel Doom",
+   "page": "moddb.com/addons/start/254796",
+   "files": [
+    "mods/cheello_voxels_v2_1_lzd.pk3"
+   ]
+  },
+  {
+   "title": "Voxel VR weapons",
+   "page": "moddb.com/downloads/start/194140",
+   "files": [
+    "mods/WeaponsForVR.pk3"
+   ]
+  },
+  {
+   "title": "Wolfenstein HD textures",
+   "page": "moddb.com/downloads/start/194408",
+   "files": [
+    "mods/wolfTex.pk3"
+   ]
+  }
  ]
 }

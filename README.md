@@ -7,6 +7,7 @@ Looks after the data files of Dr Beef's VR ports, and of PreyVR, on the Steam Fr
 - **Import:** copy anything into one folder on the Frame. The app recognizes the files, whatever they are called, and puts them where the port expects them.
 - **Check:** see what a game is missing, whether its files are complete, and whether it is a version the port can use.
 - **Remove:** free up space, one game or mod at a time.
+- **Get add-ons:** download free map packs and mods for Doom and Quake.
 - **Play:** pick a game, choose its settings and mods, press Play.
 
 ## Supported ports
@@ -22,7 +23,7 @@ Looks after the data files of Dr Beef's VR ports, and of PreyVR, on the Steam Fr
 | Doom3Quest | 1.4.8 | Doom 3, Resurrection of Evil, The Lost Mission, mods without game code of their own | Doom 3 and Resurrection of Evil played from this app; the rest not tried yet |
 | Quake2Quest | 1.1.1, patched (see below) | Quake II | Played from this app |
 | RTCWQuest | 1.5.0, unreleased and patched (see below) | Return to Castle Wolfenstein (single player) | Played from this app |
-| PreyVR (by Luboš Vonásek) | 1.2.4 | Prey (2006), with the bonus maps that come with the port | Played from this app; bonus maps not tried yet |
+| PreyVR (by Luboš Vonásek) | 1.2.4 | Prey (2006), with the bonus maps that come with the port | Played from this app, with the bonus map Altered Reality; the other bonus maps not tried yet |
 
 Ports are added one at a time, after they have been tested on the Frame. They have to be installed with FramePort and started once; only installed ones are shown. The button at the top left switches between them.
 
@@ -92,7 +93,17 @@ The official RTCWQuest 1.4.1 doesn't run on the Frame: it is a 32-bit app, and i
 
 PreyVR reads no command line, so this app only starts it. The bonus maps are in the game's own main menu: choose Mods, the small button at the bottom right. It is hidden while a game is loaded. To open a door with a handle, step back and point your head at the handle until an empty hand comes up, then pull the trigger. Sharpness and smooth edges are in the game's options. It crashes while closing on the Frame, after everything has been saved. You may not notice.
 
-The app only moves files you already have. Fetching freely available add-ons is planned for a later version.
+## Getting add-ons
+
+QuestZDoom and QuakeQuest have a "Get add-ons" page: 36 free games, map packs and mods for Doom, and 11 episodes and map packs for Quake (Beyond Belief works on the Frame; the others are not tried yet). Press Download; several can wait in line, and Cancel stops one.
+
+- Nothing is downloaded until you press the button, and the app contacts no server otherwise.
+- Every file comes from where its maker or an archive offers it: the idgames archive (with two mirrors), Quaddicted, GitHub and the makers' own sites. None of them are in this project.
+- The app knows the size and SHA-256 checksum of every file. One that has changed since it was checked is refused, so a new version of a mod needs an update of this app.
+- Only the files the app knows are taken from a download. A different version that is already on the Frame moves to `VRPortDrop/Replaced`.
+- Downloads stop when you start a game or quit.
+
+ModDB doesn't allow programs to download from it. For 39 more Doom add-ons the page shows the address, to open in a browser yourself; the file goes to the drop folder like any other.
 
 ## Install or update
 
@@ -123,7 +134,7 @@ To remove the app, delete the first three and `~/.local/share/applications/vr-po
 
 It is a normal Linux app, not an Android one. On the Frame every Android app lives in its own container, so an Android app can't see or start a port, or reach its files. This one runs outside the containers: it writes the port's `commandline.txt`, if the port reads one, and asks Steam to start the port.
 
-Everything about a port is in `ports/<id>.json`: package, data folder, games, mods, how to recognize its files. Its `style` picks the class in `portmanager/port.py` that finds the games and builds the command, and the functions in `portmanager/files.py` that recognize and check files: `doom` (`-iwad`, `-file`), `quake` and `quake3` (a folder per game), `quake2` and `rtcw` (one game, no arguments), `prey` (one game, no command line), `jedi` (two games, each with mods), `goldsrc` (Half-Life: a folder per game, `-game`), `doom3` (a folder per game, `fs_game`) or `raze` (`-gamegrp`). A port with other arguments needs a new style.
+Everything about a port is in `ports/<id>.json`: package, data folder, games, mods, how to recognize its files. Its `style` picks the class in `portmanager/port.py` that finds the games and builds the command, and the functions in `portmanager/files.py` that recognize and check files: `doom` (`-iwad`, `-file`), `quake` and `quake3` (a folder per game), `quake2` and `rtcw` (one game, no arguments), `prey` (one game, no command line), `jedi` (two games, each with mods), `goldsrc` (Half-Life: a folder per game, `-game`), `doom3` (a folder per game, `fs_game`) or `raze` (`-gamegrp`). A port with other arguments needs a new style. `get` lists what can be downloaded (addresses, size, checksum, and the files to take from it), and `by_hand` what has to be fetched with a browser.
 
 The app never runs podman (the ports' containers) directly, but through `systemd-run`: podman's first command after a boot leaves a helper process running, and Steam would count that as this app still being open.
 
@@ -141,7 +152,7 @@ Worth knowing about the command lines:
 
 | Folder | What's in it |
 | --- | --- |
-| `portmanager` | The app: `app.py` (window), `port.py` (ports and command lines), `files.py` (data files), `steam.py`, and the interface in `qml` |
+| `portmanager` | The app: `app.py` (window), `port.py` (ports and command lines), `files.py` (data files), `fetch.py` (downloads), `steam.py`, and the interface in `qml` |
 | `assets` | Icon and Steam library artwork |
 | `ports` | One description per supported port |
 | `tests` | Automated tests, and checks that click through the interface |
@@ -155,9 +166,10 @@ Worth knowing about the command lines:
 python -m unittest discover -s tests
 python tests/ui_check.py <QuestZDoom folder> <QuakeQuest folder> <RazeXR folder> <Quake3Quest folder> <JKXR folder> <Lambda1VR folder> <Doom3Quest folder> <Quake2Quest folder> <RTCWQuest folder> <PreyVR folder> <screenshot folder>
 python tests/ui_files_check.py <screenshot folder>
+python tests/ui_get_check.py <screenshot folder>
 ```
 
-The first needs only Python, and also checks that every default Doom setup equals the matching file in `tests/presets` (the presets of the `qzd` script). The other two need PySide6 and click through the real interface; the last one imports and removes made-up files in a temporary folder.
+The first needs only Python, and also checks that every default Doom setup equals the matching file in `tests/presets` (the presets of the `qzd` script). The other three need PySide6 and click through the real interface; the last two import, remove and download made-up files in a temporary folder, from a server on the same computer.
 
 ## License
 

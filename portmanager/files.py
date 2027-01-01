@@ -766,8 +766,10 @@ def _order(port):
 
 
 class DropFolder:
-    def __init__(self, path, settle=5):
+    def __init__(self, path, settle=5, replaced=None):
+        """replaced: where the folder with replaced files goes, if not in this one."""
         self.path, self.settle = Path(path), settle
+        self.replaced = Path(replaced or path)
 
     def _walk(self):
         for folder, dirs, names in os.walk(self.path):
@@ -846,7 +848,7 @@ class DropFolder:
 
     def _aside(self, folder, rel):
         """A free name in Imported or Replaced."""
-        target = self.path / folder / rel
+        target = (self.replaced if folder.startswith(REPLACED) else self.path) / folder / rel
         n = 1
         while target.exists():
             n += 1

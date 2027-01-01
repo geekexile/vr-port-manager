@@ -1,6 +1,7 @@
 """The window: connects the port, the saved choices and Steam to the QML interface."""
 import argparse
 import os
+import shutil
 import sys
 import threading
 from pathlib import Path
@@ -9,7 +10,7 @@ from PySide6.QtCore import QObject, Qt, QThread, QTimer, QUrl, Property, Signal,
 from PySide6.QtGui import QFont, QGuiApplication, QIcon
 from PySide6.QtQml import QQmlApplicationEngine
 
-from . import __version__, files, steam
+from . import __version__, fetch, files, steam
 from .port import Port, PortError, State
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -26,6 +27,9 @@ class Backend(QObject):
     busyChanged = Signal()
     filesChanged = Signal()
     confirmChanged = Signal()
+    offersChanged = Signal()
+    offerStatesChanged = Signal()
+    loadingChanged = Signal()
     _finished = Signal(object)  # carries work from the worker thread back to this one
 
     def __init__(self, ports, state, drop, dry_run=False):
@@ -41,6 +45,10 @@ class Backend(QObject):
         self._checking = "Looking through the drop folder."
         self._installed = None
         self._games = []
+        self._offers = []
+        self._queue = []  # [(port, entry)]; the first one is being downloaded
+        self._stop = threading.Event()
+        self._share = 0
         self._finished.connect(self._back_here, Qt.ConnectionType.QueuedConnection)
         available = self._available()
         self._enter(next((p for p in available if p.id == state.port), available[0]))
@@ -60,6 +68,7 @@ class Backend(QObject):
         self.detailChanged.emit()
         self.statusChanged.emit()
         self.filesChanged.emit()
+        self.listOffers()
 
     @Property("QVariantList", notify=statusChanged)
     def ports(self):
@@ -209,6 +218,13 @@ class Backend(QObject):
     def play(self, game_id):
         if self._busy:
             return
+        if self._queue and not self.dry_run:
+            self._ask("Downloads stop when a game starts. What isn't finished has to be downloaded again.", "Play",
+                      lambda: (self.stopDownloads(), self._play(game_id)))
+            return
+        self._play(game_id)
+
+    def _play(self, game_id):
         try:
             g = self.port.game(game_id)
             command = self.port.command(g, self.state.settings(self.port, g))
@@ -386,6 +402,7 @@ class Backend(QObject):
         self.detailChanged.emit()
         self.statusChanged.emit()
         self.filesChanged.emit()
+        self.offerStatesChanged.emit()
         self.watch()
 
     @Slot(str)
@@ -395,8 +412,11 @@ class Backend(QObject):
             return
         what = f"{len(e['files'])} files" if len(e["files"]) > 1 else e["files"][0]
         lost = "\n\nYou can't play these without it: " + ", ".join(e["games"]) + "." if e["games"] else ""
-        self._confirm = (f"Remove {e['title']} from this Frame?\n\nThis deletes {what} and frees {files.readable(e['size'])}. "
-                         f"It can't be undone.{lost}", "Remove", lambda: self._remove(entry_id))
+        self._ask(f"Remove {e['title']} from this Frame?\n\nThis deletes {what} and frees {files.readable(e['size'])}. "
+                  f"It can't be undone.{lost}", "Remove", lambda: self._remove(entry_id))
+
+    def _ask(self, text, button, action):
+        self._confirm = (text, button, action)
         self.confirmChanged.emit()
 
     def _remove(self, entry_id):
@@ -417,6 +437,151 @@ class Backend(QObject):
         self.confirmChanged.emit()
         if yes and action:
             action()
+
+    # ---- getting add-ons ----
+
+    @Slot()
+    def listOffers(self):
+        """Set up the list: what isn't here yet comes first. It keeps its order until the page is opened again."""
+        spec, out = self.port.spec, []
+
+        def row(e, text):
+            return {"id": e.get("id", ""), "title": e["title"], "about": text}
+        here = [e for e in spec.get("get", []) if fetch.have(self.port, e)]
+        for g in spec.get("get_groups", []):
+            new = [e for e in spec["get"] if e["group"] == g["id"] and e not in here]
+            out.append({"title": g["title"], "text": "", "rows": [row(e, self._about(e)) for e in new]})
+        hand = [e for e in spec.get("by_hand", []) if not fetch.have(self.port, e)]
+        folder = self.dropped["folder"]
+        out.append({"title": "From ModDB, by hand", "text": "ModDB doesn't allow apps to download from it. Open the address in a browser, copy "
+                    f"what you get to {folder} on this Frame, and open Files.", "rows": [row(e, e["page"]) for e in hand]})
+        out.append({"title": "Already on this Frame", "text": "", "rows": [row(e, self._about(e)) for e in here]})
+        self._offers = [g for g in out if g["rows"]]
+        self.offersChanged.emit()
+        self.offerStatesChanged.emit()
+
+    @staticmethod
+    def _about(e):
+        return " · ".join(t for t in (files.readable(e["size"]), "from " + e["from"], f"by {e['by']}" if "by" in e else "", e.get("note", "")) if t)
+
+    @Property("QVariantList", notify=offersChanged)
+    def offers(self):
+        return self._offers
+
+    @Property(bool, notify=offersChanged)
+    def hasOffers(self):
+        return bool(self.port.spec.get("get"))
+
+    @Property("QVariantMap", notify=offerStatesChanged)
+    def offerStates(self):
+        """{entry: {text, button}}, apart from the list itself, so that the rows stay where they are."""
+        out = {}
+        queued = [e["id"] for p, e in self._queue if p is self.port]
+        for e in self.port.spec.get("get", []):
+            if e["id"] in queued:
+                out[e["id"]] = {"text": "Waiting for its turn", "button": "Cancel"}
+            elif fetch.have(self.port, e):
+                out[e["id"]] = {"text": "On this Frame", "button": ""}
+            else:
+                lacks = self.port.lacks(e)
+                out[e["id"]] = {"text": "Also needs " + " and ".join(lacks) if lacks else "", "button": "Download"}
+        return out
+
+    @Property("QVariantMap", notify=loadingChanged)
+    def loading(self):
+        """The download that is going on."""
+        if not self._queue:
+            return {"id": "", "text": "", "short": "", "share": 0}
+        port, e = self._queue[0]
+        percent = f"{int(self._share * 100)}%"
+        text = "Stopping" if self._stop.is_set() else "Putting it in place" if self._share >= 1 else f"Downloading · {percent}"
+        return {"id": e["id"] if port is self.port else "", "text": text, "short": percent, "share": self._share}
+
+    @Slot(str)
+    def download(self, entry_id):
+        e = fetch.entry(self.port, entry_id)
+        if not e or self._busy or any(q is e for _, q in self._queue) or fetch.have(self.port, e):
+            return
+        if self.dry_run:
+            self._say(f"{e['title']} would be downloaded from {e['urls'][0]}")
+            return
+        try:
+            self._not_running([self.port])
+        except PortError as exc:
+            self._say(str(exc))
+            return
+        self._queue.append((self.port, e))
+        if len(self._queue) == 1:
+            self._next_download()
+        self.offerStatesChanged.emit()
+
+    @Slot(str)
+    def cancelDownload(self, entry_id):
+        at = next((n for n, (p, e) in enumerate(self._queue) if p is self.port and e["id"] == entry_id), None)
+        if at == 0:
+            self._stop.set()  # the thread sees it at the next piece of the file
+            self.loadingChanged.emit()
+        elif at:
+            del self._queue[at]
+            self.offerStatesChanged.emit()
+
+    @Slot()
+    def stopDownloads(self):
+        del self._queue[1:]
+        self._stop.set()
+
+    def _next_download(self):
+        self._stop, self._share = threading.Event(), 0
+        self.loadingChanged.emit()
+        if not self._queue:
+            return
+        (port, e), stop = self._queue[0], self._stop
+        shown = 0
+
+        def progress(share):
+            nonlocal shown
+            if int(share * 100) > shown:
+                shown = int(share * 100)
+                self._finished.emit(lambda: self._progress(share))
+
+        def run():
+            folder, error = None, ""
+            try:
+                folder = fetch.download(e, self.drop, progress, stop)
+            except fetch.Cancelled:
+                pass
+            except (PortError, OSError) as exc:
+                error = str(exc)
+            except Exception as exc:
+                error = f"Something unexpected went wrong: {exc!r}"
+            self._finished.emit(lambda: self._put_away(port, e, folder, stop) if folder else self._downloaded(error))
+        threading.Thread(target=run, daemon=True).start()  # quitting doesn't wait for it; fetch.clean tidies up
+
+    def _progress(self, share):
+        self._share = share
+        self.loadingChanged.emit()
+
+    def _put_away(self, port, e, folder, stop):
+        """Import what was downloaded, as soon as nothing else is being imported."""
+        if self._working or self._busy:
+            QTimer.singleShot(200, lambda: self._put_away(port, e, folder, stop))
+            return
+
+        def job():
+            if stop.is_set():
+                shutil.rmtree(folder, ignore_errors=True)
+                return
+            self._not_running([port])
+            fetch.install(port, e, folder, self.drop)
+        self._work(job, lambda _, error: self._downloaded(error))
+
+    def _downloaded(self, error):
+        self._queue.pop(0)
+        self._files_changed()
+        self._next_download()
+        self.offerStatesChanged.emit()
+        if error:
+            self._say(f"{self._message}\n\n{error}" if self._message else error)
 
     # ---- setup page and messages ----
 
@@ -491,12 +656,15 @@ def main(argv=None):
         args.drop.mkdir(exist_ok=True)
     except OSError:
         pass  # an empty list says where the files should go
-    backend = Backend(ports, State(state), files.DropFolder(args.drop), args.dry_run)
+    drop = files.DropFolder(args.drop)
+    fetch.clean(drop)
+    backend = Backend(ports, State(state), drop, args.dry_run)
     engine = QQmlApplicationEngine()
     engine.setInitialProperties({"backend": backend, "windowed": args.windowed})
     engine.load(QUrl.fromLocalFile(str(Path(__file__).with_name("qml") / "Main.qml")))
     if not engine.rootObjects():
         return 1
+    app.aboutToQuit.connect(backend.stopDownloads)
     code = app.exec()
     del engine  # before the backend, so no binding is left looking at a dead object
     return code

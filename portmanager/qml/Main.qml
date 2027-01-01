@@ -5,7 +5,7 @@ Window {
     id: win
     required property var backend
     property bool windowed: false
-    property string page: ""   // "", "ports", "files" or "setup"
+    property string page: ""   // "", "ports", "files", "get" or "setup"
     readonly property bool detailOpen: backend.detail.id !== undefined
 
     width: 1280
@@ -100,6 +100,15 @@ Window {
                 }
                 Btn {
                     Layout.fillWidth: true
+                    visible: backend.hasOffers
+                    align: Text.AlignLeft
+                    text: "Get add-ons"
+                    trailing: backend.loading.short
+                    selected: win.page === "get"
+                    onClicked: { backend.close(); backend.listOffers(); win.page = "get" }
+                }
+                Btn {
+                    Layout.fillWidth: true
                     primary: true
                     visible: backend.lastPlayed.id !== undefined
                     text: "Play " + (backend.lastPlayed.title || "")
@@ -146,6 +155,7 @@ Window {
             }
             Detail { id: detail; anchors.fill: parent; visible: win.detailOpen; backend: win.backend }
             Files { anchors.fill: parent; visible: win.page === "files" && !win.detailOpen; backend: win.backend }
+            GetAddons { anchors.fill: parent; visible: win.page === "get" && !win.detailOpen; backend: win.backend }
             Setup { anchors.fill: parent; visible: win.page === "setup" && !win.detailOpen; backend: win.backend }
         }
     }

@@ -107,5 +107,203 @@
   "id1",
   "hipnotic",
   "rogue"
+ ],
+ "get_groups": [
+  {
+   "id": "packs",
+   "title": "Episodes and map packs"
+  }
+ ],
+ "get": [
+  {
+   "id": "dopa",
+   "title": "Dimension of the Past",
+   "group": "packs",
+   "from": "quaddicted.com",
+   "urls": [
+    "https://www.quaddicted.com/filebase/dopa.zip"
+   ],
+   "save": "dopa.zip",
+   "size": 7081283,
+   "sha256": "6e42a183c0e1992069f53e235285eb3863d4d7fc33f0eb584f262223e174a381",
+   "files": [
+    "dopa/"
+   ],
+   "by": "MachineGames",
+   "note": "A full episode, made for the 20th anniversary of Quake."
+  },
+  {
+   "id": "travail",
+   "title": "Travail",
+   "group": "packs",
+   "from": "quaddicted.com",
+   "urls": [
+    "https://www.quaddicted.com/filebase/travail.zip"
+   ],
+   "save": "travail.zip",
+   "size": 41366161,
+   "sha256": "c0921652cf0f392ad2aadb05777ab06a9e929f8ed61cd49db586b27f0b526076",
+   "files": [
+    "travail/"
+   ],
+   "by": "a team of mappers",
+   "note": "A large pack, with changes to weapons and items."
+  },
+  {
+   "id": "honey",
+   "title": "Honey",
+   "group": "packs",
+   "from": "quaddicted.com",
+   "urls": [
+    "https://www.quaddicted.com/filebase/honey.zip"
+   ],
+   "save": "honey.zip",
+   "size": 21483687,
+   "sha256": "323d08307455a302ace09f33d47e558c73e35c5e0409e81531ad0b27d561b0d9",
+   "files": [
+    "honey/"
+   ],
+   "by": "czg",
+   "note": "Two large maps and the way between them."
+  },
+  {
+   "id": "rubicon2",
+   "title": "Rubicon 2",
+   "group": "packs",
+   "from": "quaddicted.com",
+   "urls": [
+    "https://www.quaddicted.com/filebase/rubicon2.zip"
+   ],
+   "save": "rubicon2.zip",
+   "size": 9733830,
+   "sha256": "349f5abb27c5497a5cc822b810b20525f28c232fc9b39a974c37ab7865b0875c",
+   "files": [
+    "rubicon2/"
+   ],
+   "by": "John Fitzgibbons",
+   "note": "An episode."
+  },
+  {
+   "id": "contract",
+   "title": "Contract Revoked",
+   "group": "packs",
+   "from": "quaddicted.com",
+   "urls": [
+    "https://www.quaddicted.com/filebase/contract.zip"
+   ],
+   "save": "contract.zip",
+   "size": 7242850,
+   "sha256": "d92b993b0366d9984229e334730139659d05c044bd3a6194d0d1aca622eb61b0",
+   "files": [
+    "contract/"
+   ],
+   "by": "Kell",
+   "note": "Halls and libraries of an ancient city."
+  },
+  {
+   "id": "soe",
+   "title": "Soul of Evil",
+   "group": "packs",
+   "from": "quaddicted.com",
+   "urls": [
+    "https://www.quaddicted.com/filebase/soe_full.zip"
+   ],
+   "save": "soe.zip",
+   "size": 24190783,
+   "sha256": "9409c0debed303683964af869690583b53c2f0376471b3eed655b65e5f29b673",
+   "files": [
+    "soe/"
+   ],
+   "by": "Tronyn",
+   "note": "A long episode with monsters of its own."
+  },
+  {
+   "id": "bbelief",
+   "title": "Beyond Belief",
+   "group": "packs",
+   "from": "quaddicted.com",
+   "urls": [
+    "https://www.quaddicted.com/filebase/bbelief.zip"
+   ],
+   "save": "bbelief.zip",
+   "size": 7319919,
+   "sha256": "0cbcf6681952c51e44aecac54b57466a094d7b7701062d364291b5976874b721",
+   "files": [
+    "bbelief/"
+   ],
+   "by": "Matthias Worch",
+   "note": "Eight maps, from the early days of Quake.",
+   "start": "bbstart"
+  },
+  {
+   "id": "pse",
+   "title": "Prodigy Special Edition",
+   "group": "packs",
+   "from": "quaddicted.com",
+   "urls": [
+    "https://www.quaddicted.com/filebase/prodigy_se.zip"
+   ],
+   "save": "pse.zip",
+   "size": 4585258,
+   "sha256": "549668ad72f070d8616913320623ec1d7fc5d7fb7fcf91fce88ea694ad22545b",
+   "files": [
+    "pse/"
+   ],
+   "by": "Dario Casali",
+   "note": "An episode from 1997, by a maker of Final Doom. The maps can be played in any order."
+  },
+  {
+   "id": "czg07",
+   "title": "Insomnia",
+   "group": "packs",
+   "from": "quaddicted.com",
+   "urls": [
+    "https://www.quaddicted.com/filebase/czg07.zip"
+   ],
+   "save": "czg07.zip",
+   "size": 6788677,
+   "sha256": "38ee9811a6181f4b302ded52f1eade9fa131b2f7e0de801615aa9234beb39257",
+   "files": [
+    "czg07/"
+   ],
+   "by": "czg",
+   "note": "An episode."
+  },
+  {
+   "id": "zendar",
+   "title": "The Horde of Zendar",
+   "group": "packs",
+   "from": "quaddicted.com",
+   "urls": [
+    "https://www.quaddicted.com/filebase/zendar1d.zip"
+   ],
+   "save": "zendar.zip",
+   "size": 10279093,
+   "sha256": "12daa6efad4287376b450014509b1c31a9147113d4e2ec407a03b5c577b061d6",
+   "files": [
+    "zendar/"
+   ],
+   "by": "Simon \"sock\" O'Callaghan",
+   "note": "One large map: a walled city by moonlight.",
+   "start": "zendar"
+  },
+  {
+   "id": "marcher",
+   "title": "The Marcher Fortress",
+   "group": "packs",
+   "from": "quaddicted.com",
+   "urls": [
+    "https://www.quaddicted.com/filebase/kinn_marcher.zip"
+   ],
+   "save": "marcher.zip",
+   "size": 10144520,
+   "sha256": "cc8005e4aa7df6b1f1a33c60a1060cf1e0e4314f5710dbbe6f21d72dcbd6b174",
+   "files": [
+    "marcher/"
+   ],
+   "by": "Ben Wooding",
+   "note": "One very large map, in the mountains.",
+   "start": "marcher"
+  }
  ]
 }

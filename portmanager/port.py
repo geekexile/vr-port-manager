@@ -152,6 +152,10 @@ class Port:
     def note(self, game):
         return game["note"]
 
+    def lacks(self, entry):
+        """Titles of what a download also needs before it can be played, as far as that isn't on the Frame."""
+        return []
+
     def art(self, game):
         """The cover of a game, or None. "@port" stands for the port's own cover."""
         if game["art"] == "@port":
@@ -268,6 +272,13 @@ class DoomPort(Port):
 
     def sets(self):
         return [(self.title_of(name), [name]) for name in self.files.values()]
+
+    def lacks(self, entry):
+        own = {f.lower() for f in entry["files"]}
+        missing = [[f for f in self.needs(g) if f.lower() not in own and not self.resolve(f)]
+                   for g in self.spec["games"] if own & {f.lower() for f in self.needs(g)}]
+        names = {f.lower(): e["title"] for e in self.spec.get("get", []) + self.spec.get("by_hand", []) for f in e["files"]}
+        return list(dict.fromkeys(names.get(f.lower()) or self.title_of(f) for f in min(missing, key=len))) if missing else []
 
     def _claimed(self):
         used = {m["file"].lower() for m in self.spec["mods"]}
@@ -397,18 +408,33 @@ class QuakePort(Port):
     def sets(self):
         titles = {k["file"]: k["title"] for k in self.spec["paks"]}
         known = {f.split("/")[0] for f in titles}
+        packs = self._packs()
         out = [(titles.get(key, name), [name]) for key, name in self.files.items()
                if key.split("/")[0] in known and key.endswith((".pak", ".pk3"))]
         for folder in dict.fromkeys(k.split("/")[0] for k in self.files if k.split("/")[0] not in known):
             # saved games and settings stay
-            out.append((f"Quake mod: {folder}", [f for f in self._walk(folder) if not f.lower().endswith((".sav", ".cfg", ".txt"))]))
+            out.append((f"Quake mod: {packs.get(folder.lower(), {}).get('title', folder)}", [f for f in self._walk(folder) if not f.lower().endswith((".sav", ".cfg", ".txt"))]))
         return out
 
+    def _packs(self):
+        """The mods that can be downloaded, by folder name."""
+        return {e["files"][0].rstrip("/").lower(): e for e in self.spec.get("get", [])}
+
+    def lacks(self, entry):
+        return [k["title"] for k in self.spec["paks"][:2] if not self.resolve(k["file"])]
+
     def _found_games(self):
+        packs = self._packs()
         known = {self.BASE} | {f.split("/")[0] for g in self.spec["games"] for f in g["files"]}
         out = []
         for folder in dict.fromkeys(key.split("/")[0] for key in self.files):
             if folder in known:
+                continue
+            pack = packs.get(folder.lower())
+            if pack:  # the start map is named for packs that would otherwise begin with Quake's own first map
+                out.append({"id": "folder:" + folder, "title": pack["title"], "group": "found", "files": ["id1/pak0.pak", "id1/pak1.pak"],
+                            "args": ["-game", folder, *(["+map", pack["start"]] if "start" in pack else [])], "mods": [], "art": "",
+                            "note": f"By {pack['by']}. {pack['note']}"})
                 continue
             out.append({"id": "folder:" + folder, "title": folder, "group": "found", "files": ["id1/pak0.pak"],
                         "args": ["-game", folder], "mods": [], "art": "",
