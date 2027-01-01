@@ -20,6 +20,7 @@ Looks after the data files of Dr Beef's VR ports on the Steam Frame, and starts 
 | JKXR | 1.2.0, patched (see below) | Jedi Outcast, Jedi Academy, single-player mods | Played from this app |
 | Lambda1VR | 1.7.3 | Half-Life, Blue Shift, Opposing Force, mods without game code of their own | Played from this app; mods not tried yet |
 | Doom3Quest | 1.4.8 | Doom 3, Resurrection of Evil, The Lost Mission, mods without game code of their own | Doom 3 and Resurrection of Evil played from this app; the rest not tried yet |
+| Quake2Quest | 1.1.1, patched (see below) | Quake II | Played from this app |
 
 Ports are added one at a time, after they have been tested on the Frame. They have to be installed with FramePort and started once; only installed ones are shown. The button at the top left switches between them.
 
@@ -77,6 +78,10 @@ Lambda1VR crashes while closing on the Frame, after everything has been saved. Y
 
 If you face the wrong way when Doom3Quest starts, use the Frame's own recentering. Sharpness and smooth edges are in the game's VR options.
 
+**Quake2Quest:** the `baseq2` folder of the original Quake II: `pak0.pak`, `pak1.pak` and `pak2.pak`, and its `video` folder with the films. Copy the whole `Quake 2` folder of your Steam library, or just that one. The port brings the demo along, and `pak0.pak` of the full game takes its place. The 2023 remaster's `pak0.pak` doesn't work and is refused, but its soundtrack does (`rerelease/baseq2/music`; the app gives the tracks the names the port looks for). Other numbered PAK files in a `baseq2` folder, such as sharper textures, are kept as add-ons. The mission packs and Capture the Flag need game code of their own, which the port doesn't have, so they are refused.
+
+The official Quake2Quest 1.1.1 runs on the Frame, but flickering lights and gunfire wash out the picture, mostly in the right eye, and that eye can shake. It was tested here with rebuilt engine libraries that fix both and aren't published yet. In the game's menus, options with yes and no change with the stick to the left or right, not with a button. After switching on smooth turning, also move the "Turn Speed" slider once, or nothing changes. The port takes no options for sharpness or smooth edges, so this app doesn't offer them.
+
 The app only moves files you already have. Fetching freely available add-ons is planned for a later version.
 
 ## Install or update
@@ -108,7 +113,7 @@ To remove the app, delete the first three and `~/.local/share/applications/vr-po
 
 It is a normal Linux app, not an Android one. On the Frame every Android app lives in its own container, so an Android app can't see or start a port, or reach its files. This one runs outside the containers: it writes the port's `commandline.txt` and asks Steam to start the port.
 
-Everything about a port is in `ports/<id>.json`: package, data folder, games, mods, how to recognize its files. Its `style` picks the class in `portmanager/port.py` that finds the games and builds the command, and the functions in `portmanager/files.py` that recognize and check files: `doom` (`-iwad`, `-file`), `quake` and `quake3` (a folder per game), `jedi` (two games, each with mods), `goldsrc` (Half-Life: a folder per game, `-game`), `doom3` (a folder per game, `fs_game`) or `raze` (`-gamegrp`). A port with other arguments needs a new style.
+Everything about a port is in `ports/<id>.json`: package, data folder, games, mods, how to recognize its files. Its `style` picks the class in `portmanager/port.py` that finds the games and builds the command, and the functions in `portmanager/files.py` that recognize and check files: `doom` (`-iwad`, `-file`), `quake` and `quake3` (a folder per game), `quake2` (one game, no arguments), `jedi` (two games, each with mods), `goldsrc` (Half-Life: a folder per game, `-game`), `doom3` (a folder per game, `fs_game`) or `raze` (`-gamegrp`). A port with other arguments needs a new style.
 
 The app never runs podman (the ports' containers) directly, but through `systemd-run`: podman's first command after a boot leaves a helper process running, and Steam would count that as this app still being open.
 
@@ -138,7 +143,7 @@ Worth knowing about the command lines:
 
 ```
 python -m unittest discover -s tests
-python tests/ui_check.py <QuestZDoom folder> <QuakeQuest folder> <RazeXR folder> <Quake3Quest folder> <JKXR folder> <Lambda1VR folder> <Doom3Quest folder> <screenshot folder>
+python tests/ui_check.py <QuestZDoom folder> <QuakeQuest folder> <RazeXR folder> <Quake3Quest folder> <JKXR folder> <Lambda1VR folder> <Doom3Quest folder> <Quake2Quest folder> <screenshot folder>
 python tests/ui_files_check.py <screenshot folder>
 ```
 

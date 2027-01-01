@@ -1,0 +1,95 @@
+{
+ "id": "quake2quest",
+ "title": "Quake2Quest",
+ "package": "com.drbeef.quake2quest",
+ "folder": "Quake2Quest",
+ "style": "quake2",
+ "program": "quake2",
+ "groups": [
+  {
+   "id": "games",
+   "title": "Games"
+  }
+ ],
+ "settings": [],
+ "hint": "In the game's options, yes and no change with the stick to the left or right, not with a button. After switching on Smooth Turn, also move Turn Speed once.",
+ "defaults": {
+  "supersampling": 1.0,
+  "msaa": 1
+ },
+ "games": [
+  {
+   "id": "quake2",
+   "title": "Quake II",
+   "group": "games",
+   "files": [
+    "pak0.pak"
+   ],
+   "art": "@port",
+   "note": "",
+   "without_it": "This is the demo, with the first three levels. Import pak0.pak of your own Quake II for the whole game."
+  }
+ ],
+ "demo_size": 49951322,
+ "paks": [
+  {
+   "file": "pak0.pak",
+   "title": "The full game",
+   "has": [
+    "maps/base1.bsp"
+   ],
+   "not": [
+    "mapdb.json"
+   ]
+  },
+  {
+   "file": "pak1.pak",
+   "title": "The multiplayer maps of the 3.20 patch",
+   "has": [
+    "maps/q2dm1.bsp"
+   ],
+   "not": [
+    "maps/base1.bsp",
+    "mapdb.json"
+   ]
+  },
+  {
+   "file": "pak2.pak",
+   "title": "A small part of the 3.20 patch",
+   "has": [
+    "models/weapons/g_blast/base.pcx",
+    "models/weapons/g_flareg/base.pcx"
+   ],
+   "not": [],
+   "size": 45055
+  }
+ ],
+ "refused": [
+  {
+   "has": "mapdb.json",
+   "title": "Quake II, 2023 remaster",
+   "text": "Quake2Quest can't use the files of the remaster. It needs the original game's, which Steam puts in the baseq2 folder next to rerelease."
+  },
+  {
+   "has": "maps/demo1.bsp",
+   "title": "Quake II demo",
+   "text": "Quake2Quest brings the demo along itself. For the whole game it needs pak0.pak of the full version."
+  },
+  {
+   "has": "maps/badlands.bsp",
+   "title": "Quake II: The Reckoning",
+   "text": "This mission pack needs game code of its own, which Quake2Quest doesn't have."
+  },
+  {
+   "has": "maps/rmine1.bsp",
+   "title": "Quake II: Ground Zero",
+   "text": "This mission pack needs game code of its own, which Quake2Quest doesn't have."
+  },
+  {
+   "has": "maps/q2ctf1.bsp",
+   "title": "Quake II: Capture the Flag",
+   "text": "This needs game code of its own, which Quake2Quest doesn't have."
+  }
+ ],
+ "folders": []
+}

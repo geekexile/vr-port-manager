@@ -56,6 +56,8 @@ def zip_of(content):
 
 PAK0 = pak_of({"progs.dat": b"code", "maps/e1m1.bsp": BSP})
 PAK1 = pak_of({"maps/e2m1.bsp": BSP})
+BSP2 = b"IBSP\x26\0\0\0map"
+Q2PAK0 = pak_of({"maps/base1.bsp": BSP2, "maps/base2.bsp": BSP2})
 
 
 class Base(unittest.TestCase):
@@ -65,9 +67,9 @@ class Base(unittest.TestCase):
         self.home = Path(tmp.name)
         self.drop = DropFolder(self.home / "drop", settle=0)
         self.drop.path.mkdir()
-        self.doom, self.quake, self.raze, self.quake3, self.jedi, self.half, self.doom3 = self.ports = [
+        self.doom, self.quake, self.raze, self.quake3, self.jedi, self.half, self.doom3, self.quake2 = self.ports = [
             Port.load(ROOT / f"ports/{i}.json", data=self.home / i) for i in ("questzdoom", "quakequest", "razexr", "quake3quest", "jkxr", "lambda1vr",
-                                                               "doom3quest")]
+                                                               "doom3quest", "quake2quest")]
         for p in self.ports:
             p.data.mkdir()
 
@@ -109,14 +111,14 @@ class Recognize(Base):
     def test_rerelease_and_other_games_are_refused(self):
         self.put("re/pak0.pak", pak_of({"progs.dat": b"..$qc_item..", "maps/hip1m1.bsp": BSP}))
         self.put("re2/pak0.pak", pak_of({"progs.dat": b"", "maps/e1m1.bsp": BSP, "maps/e2m1.bsp": BSP}))
-        self.put("baseq2/pak1.pak", pak_of({"maps/q2dm1.bsp": b"IBSP"}))
+        self.put("heretic2/pak1.pak", pak_of({"maps/ssdocks.bsp": b"IBSP"}))
         self.put("unknown/pak0.pak", pak_of({"maps/dm1.bsp": BSPH}))
         self.put("gfx.wad", b"WAD2" + bytes(20))
         self.put("letter.pdf", b"%PDF")
         self.scan()
         self.assertEqual([i.state for i in self.items], ["problem", "problem"])
         self.assertIn("re-release", self.items[0].problem)
-        self.assertEqual(sorted(self.unknown), ["baseq2/pak1.pak", "gfx.wad", "letter.pdf", "unknown/pak0.pak"])
+        self.assertEqual(sorted(self.unknown), ["gfx.wad", "heretic2/pak1.pak", "letter.pdf", "unknown/pak0.pak"])
         with self.assertRaises(PortError):
             self.drop.bring(self.items[0], self.ports)
 
@@ -415,6 +417,84 @@ class Recognize(Base):
                          "base/quest3_default.cfg", "config/base/doom3quest.cfg", "saves_v1.3/base/savegames/a.save"])
         self.put("base/pak000.pk4", zip_of({"maps/game/erebus1.map": b"x"}), self.doom3.data)
         self.assertEqual(check_file(self.doom3, "base/pak000.pk4")[0], "bad")
+
+    def quake_2(self, top, base=None):
+        self.put(top + "pak0.pak", Q2PAK0, base)
+        self.put(top + "pak1.pak", pak_of({"maps/q2dm1.bsp": BSP2}), base)
+        self.put(top + "video/idlog.cin", b"film", base)
+
+    def test_quake_2_from_the_steam_folder(self):
+        self.quake_2("Quake 2/baseq2/")
+        for n in ("quake2.exe", "baseq2/gamex86.dll", "baseq2/config.cfg", "baseq2/save/current/a.sav", "baseq2/players/male/a.md2", "rogue/video/r.cin",
+                  "rerelease/baseq2/video/idlog.cin"):
+            self.put("Quake 2/" + n, b"x")
+        self.put("Quake 2/rerelease/baseq2/pak0.pak", pak_of({"maps/base1.bsp": BSP2, "maps/badlands.bsp": BSP2, "mapdb.json": b"{}"}))
+        for n in ("track02.ogg", "track21.ogg", "track64.ogg"):
+            self.put("Quake 2/rerelease/baseq2/music/" + n, b"OggS")
+        self.put("Quake 2/rogue/pak0.pak", pak_of({"maps/rmine1.bsp": BSP2}))
+        self.put("Quake 2/xatrix/pak0.pak", pak_of({"maps/badlands.bsp": BSP2}))
+        got = self.scan()
+        self.assertEqual({t: i.state for t, i in got.items()}, {"Quake II": "new", "Quake II soundtrack": "new", "Quake II, 2023 remaster": "problem",
+                                                               "Quake II: Ground Zero": "problem", "Quake II: The Reckoning": "problem"})
+        self.assertEqual({i.port for i in self.items}, {self.quake2})
+        self.assertEqual(len(self.items), 5)
+        for t in ("Quake II", "Quake II soundtrack"):
+            self.drop.bring(got[t], self.ports)
+        self.assertEqual(self.tree(self.quake2), ["music/Track02.ogg", "music/Track21.ogg", "pak0.pak", "pak1.pak", "video/idlog.cin"])
+        self.assertEqual(len(self.left()), 11, "everything else stays where it was")
+        state, text = check_game(self.quake2, self.quake2.game("quake2"))
+        self.assertEqual(state, "ok")
+        self.assertIn("3 files", text)
+        self.assertIn("The full game", text)
+
+    def test_quake_2_pieces(self):
+        self.put("Quake.zip", zip_of({"id1/music/track02.ogg": b"OggS"}))
+        self.put("id1/music/track02.ogg", b"OggS")
+        self.put("valve/pak6.pak", pak_of({"textures/a.wal": b"x"}))
+        self.assertEqual(self.scan(), {}, "only a place of Quake II's own makes these its files")
+        self.put("GOG/baseq2/pak0.pak", Q2PAK0)
+        self.put("GOG/music/Track03.ogg", b"OggS")
+        self.put("mine.zip", zip_of({"baseq2/PAK6.PAK": pak_of({"textures/a.wal": b"x"}), "baseq2/pak99.pak": pak_of({"a": b"x"})}))
+        self.put("just/pak1.pak", pak_of({"maps/q2dm1.bsp": BSP2}))
+        self.bring_all()
+        self.assertEqual({i.title for i in self.items}, {"Quake II", "Quake II soundtrack", "Quake II add-on: PAK6.PAK", "Quake II, part of the files"})
+        self.assertEqual(self.tree(self.quake2), ["music/Track03.ogg", "pak0.pak", "pak1.pak", "pak6.pak"])
+
+    def test_not_for_quake2quest(self):
+        self.put("demo/baseq2/pak0.pak", pak_of({"maps/demo1.bsp": BSP2}))
+        self.put("cut/baseq2/pak0.pak", b"PACK" + struct.pack("<ii", 999, 64))
+        self.put("ctf/pak0.pak", pak_of({"maps/q2ctf1.bsp": BSP2}))
+        self.put("odd/baseq2/pak0.pak", pak_of({"a": b"x"}))
+        self.scan()
+        self.assertEqual([(i.port, i.state) for i in self.items], [(self.quake2, "problem")] * 4)
+        self.assertEqual(self.unknown, [])
+
+    def test_quake_2_replaces_the_demo(self):
+        demo = pak_of({"maps/demo1.bsp": BSP2})
+        self.put("pak0.pak", demo, self.quake2.data)
+        self.assertEqual(check_game(self.quake2, self.quake2.game("quake2"))[0], "note")
+        self.put("baseq2/pak0.pak", Q2PAK0)
+        self.assertEqual(self.scan()["Quake II"].state, "replaces")
+        self.bring_all()
+        self.assertEqual((self.drop.path / "Replaced/Quake2Quest/pak0.pak").read_bytes(), demo)
+        self.assertEqual(check_game(self.quake2, self.quake2.game("quake2"))[0], "ok")
+
+    def test_removing_quake_2_keeps_what_is_yours(self):
+        self.quake_2("", self.quake2.data)
+        mine = ["autoexec.cfg", "commandline.txt", "config.cfg", "pak99.pak", "save/save0/game.ssv", "vignette.tga", "wheel/a.tga"]
+        for n in (*mine, "music/Track02.ogg"):
+            self.put(n, b"OggS", self.quake2.data)
+        self.put("pak6.pak", pak_of({"textures/a.wal": b"x"}), self.quake2.data)
+        e = {e["title"]: e for e in installed(self.quake2)}
+        self.assertEqual({t: (x["state"], len(x["files"])) for t, x in e.items()},
+                         {"Quake II": ("ok", 3), "Quake II soundtrack": ("ok", 1), "Add-on: pak6.pak": ("ok", 1)})
+        self.assertEqual(e["Quake II"]["games"], ["Quake II"])
+        remove(self.quake2, e["Quake II"]["id"])
+        self.assertEqual(self.tree(self.quake2), sorted([*mine, "music/Track02.ogg", "pak6.pak"]))
+        self.assertFalse((self.quake2.data / "video").exists())
+        for content in (pak_of({"maps/base1.bsp": BSP2, "mapdb.json": b"{}"}), PAK0, b"nope" * 9):
+            self.put("pak0.pak", content, self.quake2.data)
+            self.assertEqual(check_file(self.quake2, "pak0.pak")[0], "bad")
 
     def test_doom_files(self):
         self.put("doom2.wad", wad(b"IWAD", "MAP01"))

@@ -16,6 +16,7 @@
   }
  ],
  "settings": [],
+ "hint": "Sharpness is in the game's own VR options.",
  "defaults": {
   "supersampling": 1.1,
   "msaa": 1

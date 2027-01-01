@@ -74,8 +74,8 @@ FocusScope {
             }
             Text {
                 Layout.fillWidth: true
-                visible: root.game.hasSharpness === false
-                text: "Sharpness is in the game's own VR options."
+                visible: text !== ""
+                text: root.game.hint || ""
                 color: Theme.quiet
                 font.pixelSize: Theme.small
                 wrapMode: Text.Wrap

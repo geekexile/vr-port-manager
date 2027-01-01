@@ -156,7 +156,7 @@ class Backend(QObject):
                 "modGroups": [{"title": k, "mods": [m for m in mods if m["kind"] == k]} for k in kinds] + (
                     [{"title": "Map packs and conversions", "mods": links}] if links else []),
                 "supersampling": s["supersampling"], "msaa": s["msaa"], "hasMsaa": "msaa" in self.port.settings,
-                "hasSharpness": "supersampling" in self.port.settings,
+                "hasSharpness": "supersampling" in self.port.settings, "hint": self.port.spec.get("hint", ""),
                 "customised": self.state.customised(self.port, g)}
 
     @Slot(str)

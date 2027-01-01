@@ -446,6 +446,37 @@ class Doom3(unittest.TestCase):
             self.command("folder:bad name")
 
 
+class Quake2(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.data = Path(tmp.name) / "Quake2Quest"
+        self.data.mkdir()
+        self.port = Port.load(ROOT / "ports/quake2quest.json", data=self.data)
+
+    def test_the_game(self):
+        game = self.port.game("quake2")
+        self.assertEqual(game["missing"], ["pak0.pak"])
+        with self.assertRaisesRegex(PortError, "pak0.pak"):
+            self.port.command(game, self.port.spec["defaults"])
+        (self.data / "Pak0.pak").write_bytes(b"x")
+        self.port.rescan()
+        game = self.port.game("quake2")
+        self.assertEqual(self.port.command(game, self.port.spec["defaults"]), "quake2")
+        self.assertEqual((self.port.note(game), self.port.settings), ("", []))
+
+    def test_the_demo_says_so(self):
+        (self.data / "pak0.pak").write_bytes(b"x")
+        self.port.spec["demo_size"] = 1
+        self.port.rescan()
+        self.assertIn("demo", self.port.note(self.port.game("quake2")))
+
+    def test_the_stock_command_is_left_alone(self):
+        (self.data / "commandline.txt").write_bytes(b"quake2")
+        self.port.activate("quake2")
+        self.assertEqual([p.name for p in self.data.iterdir()], ["commandline.txt"])
+
+
 class Raze(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()

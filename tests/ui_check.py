@@ -1,6 +1,6 @@
 """Clicks through the real interface and saves screenshots. Needs PySide6.
-usage: python tests/ui_check.py <QuestZDoom folder> <QuakeQuest folder> <RazeXR folder> <Quake3Quest folder> <JKXR folder> <Lambda1VR folder> <Doom3Quest folder> <output folder>
-(the first seven are only read)"""
+usage: python tests/ui_check.py <QuestZDoom folder> <QuakeQuest folder> <RazeXR folder> <Quake3Quest folder> <JKXR folder> <Lambda1VR folder> <Doom3Quest folder> <Quake2Quest folder> <output folder>
+(the first eight are only read)"""
 import sys
 import tempfile
 from pathlib import Path
@@ -11,10 +11,11 @@ from PySide6.QtTest import QTest
 import ui_tools
 from ui_tools import check, click, click_at, find, finish, shot  # noqa: F401
 
-doom_data, quake_data, raze_data, quake3_data, jedi_data, half_data, doom3_data, out = map(Path, sys.argv[1:9])
+doom_data, quake_data, raze_data, quake3_data, jedi_data, half_data, doom3_data, quake2_data, out = map(Path, sys.argv[1:10])
 empty = tempfile.TemporaryDirectory()
 backend, state = ui_tools.start({"quakequest": quake_data, "questzdoom": doom_data, "razexr": raze_data,
-                                 "quake3quest": quake3_data, "jkxr": jedi_data, "lambda1vr": half_data, "doom3quest": doom3_data}, "questzdoom",
+                                 "quake3quest": quake3_data, "jkxr": jedi_data, "lambda1vr": half_data, "doom3quest": doom3_data,
+                                 "quake2quest": quake2_data}, "questzdoom",
                                 empty.name, out, dry_run=True)
 win = ui_tools.win
 
@@ -212,6 +213,22 @@ click("Files")
 QTest.qWait(1500)
 shot("21-doom3quest-files")
 check("no Doom 3 file is marked as wrong", [e["title"] for e in backend.installedFiles if e["problem"]] == [])
+click("All")
+backend.choosePort("quake2quest")
+QTest.qWait(300)
+shot("22-quake2quest")
+backend.open("quake2")
+QTest.qWait(150)
+check(f"Quake II is complete: {backend.detail['filesText']}", backend.detail["filesOk"])
+check("no sharpness for Quake II, and a tip about its menu", find("+") is None and "Turn Speed" in backend.detail["hint"])
+shot("22-quake2quest-quake2")
+click("Play")
+check("Quake II's own command", backend.message == "quake2")
+click("OK")
+click("Files")
+QTest.qWait(1500)
+shot("22-quake2quest-files")
+check("no Quake II file is marked as wrong", [e["title"] for e in backend.installedFiles if e["problem"]] == [])
 click("All")
 backend.choosePort("questzdoom")
 check("back to the first port", len(backend._in_section("all")) == ready)

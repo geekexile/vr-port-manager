@@ -777,7 +777,49 @@ class Doom3Port(Port):
         return self._join(args)
 
 
-STYLES = {"doom": DoomPort, "quake": QuakePort, "quake3": Quake3Port, "jedi": JediPort, "raze": RazePort, "goldsrc": GoldSrcPort,
+class Quake2Port(Port):
+    """Quake2Quest: one game, straight in the port's folder: numbered PAK files, films in video and the soundtrack in music.
+
+    The port puts the demo, pak99.pak and its settings back when they are missing. It takes no options for sharpness or smooth edges.
+    """
+
+    PAK = re.compile(r"pak\d?\d\.pak$", re.I)
+    OWN = "pak99.pak"
+
+    def _index(self):
+        films = [f for f in self._walk("video") if f.lower().endswith(".cin")]
+        music = [f for f in self._walk("music") if f.lower().endswith(".ogg")]
+        return {f.lower(): f for f in [n for n in self._listdir() if self.PAK.match(n) and n.lower() != self.OWN] + films + music}
+
+    def is_demo(self):
+        name = self.resolve("pak0.pak")
+        try:
+            return bool(name) and (self.data / name).stat().st_size == self.spec["demo_size"]
+        except OSError:
+            return False
+
+    def note(self, game):
+        return game["without_it"] if self.is_demo() else game["note"]
+
+    def _main(self):
+        paks = {k["file"] for k in self.spec["paks"]}
+        return [v for k, v in self.files.items() if k in paks or k.startswith("video/")]
+
+    def whole(self, game):
+        return self._main()
+
+    def sets(self):
+        main = self._main()
+        music = [v for k, v in self.files.items() if k.startswith("music/")]
+        return [("Quake II", main), ("Quake II soundtrack", music)] \
+            + [(f"Add-on: {v}", [v]) for v in self.files.values() if v not in main and v not in music]
+
+    def command(self, game, settings):
+        self._check(game)
+        return self.spec["program"]
+
+
+STYLES = {"doom": DoomPort, "quake": QuakePort, "quake2": Quake2Port, "quake3": Quake3Port, "jedi": JediPort, "raze": RazePort, "goldsrc": GoldSrcPort,
           "doom3": Doom3Port}
 
 

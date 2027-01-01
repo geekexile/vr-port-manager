@@ -21,6 +21,7 @@ DONE, REPLACED = "Imported", "Replaced"
 PART = ".vrpm-part"
 PROGRAMS = {".exe", ".dll", ".com", ".bat", ".cmd", ".msi", ".lnk"}
 DOOM_ARCHIVES = {".pk3", ".ipk3", ".zip", ".pk7", ".ipk7"}
+QUAKE2_TRACK = re.compile(r"(?:track)?(0[2-9]|1\d|2[01])\.ogg$")
 QUAKE3_BSP = b"IBSP\x2e\0\0\0"  # Return to Castle Wolfenstein and Jedi Knight have other numbers here
 QUAKE3_SIGN = re.compile(r"^(scripts/([^/]+\.(shader|arena|bot)|arenas\.txt|bots\.txt)$|vm/[^/]+\.qvm$|levelshots/.|botfiles/.|gfx/2d/."
                          r"|sound/feedback/.|models/(players|weapons2|powerups)/.+\.(md3|skin)$)")
@@ -624,10 +625,62 @@ def find_doom3(port, pile):
                   [(s, f"{to}/{s.rel.relative_to(folder)}") for s in files], problem)
 
 
-FINDERS = {"quake": find_quake, "quake3": find_quake3, "jedi": find_jedi, "raze": find_raze, "doom": find_doom,
+def quake2_pak(known, pak, size):
+    """Whether a PAK is this one of Quake II's own files."""
+    return all(n in pak for n in known["has"]) and not any(n in pak for n in known["not"]) and known.get("size", size) == size
+
+
+def find_quake2(port, pile):
+    known, places = port.spec["paks"], set()
+    for folder in pile.folders():
+        name = (folder.name or pile.name).lower()
+        home = name in ("baseq2", port.spec["folder"].lower())
+        remaster, game, other = False, [], []
+        for s in pile.within(folder):
+            if s.ext != ".pak" or home and s.low == port.OWN:
+                continue
+            try:
+                with s.open() as f:
+                    pak = pak_names(f, s.size)
+            except UNREADABLE:
+                if home:
+                    pile.take(port, s.name, [(s, s.name)], "This file is damaged or incomplete. Copy it again.")
+                continue
+            if not pak:
+                continue
+            hit = next((k for k in known if quake2_pak(k, pak, s.size)), None)
+            no = next((r for r in port.spec["refused"] if r["has"] in pak), None)
+            if hit:
+                game.append((s, hit["file"]))
+            elif no:
+                remaster = remaster or no["has"] == "mapdb.json"
+                pile.take(port, no["title"], [(s, s.name)], no["text"])
+            elif home and s.low in {k["file"] for k in known}:
+                pile.take(port, str(s.rel), [(s, s.name)], "This isn't Quake II's own file of that name.")
+            elif home and port.PAK.match(s.low):
+                other.append(s)
+        if (home or game) and not remaster:
+            game += [(s, f"video/{s.low}") for s in pile.within(folder / "video") if s.ext == ".cin"]
+        if game:
+            whole = any(d == "pak0.pak" for _, d in game)
+            pile.take(port, "Quake II" if whole else "Quake II, part of the files", game)
+        for s in other:
+            pile.take(port, f"Quake II add-on: {s.name}", [(s, s.low)])
+        if home or game or remaster:
+            places |= {folder, folder.parent} if name == "baseq2" else {folder}
+    # the soundtrack is in baseq2, or next to it; Quake's own has the same names, so it has to be one of these places
+    for folder in pile.folders():
+        if folder.name.lower() == "music" and folder.parent in places:
+            tracks = [(s, QUAKE2_TRACK.match(s.low)) for s in pile.within(folder)]
+            tracks = [(s, f"music/Track{m[1]}.ogg") for s, m in tracks if m]  # the engine asks for exactly this spelling
+            if tracks:
+                pile.take(port, "Quake II soundtrack", tracks)
+
+
+FINDERS = {"quake": find_quake, "quake2": find_quake2, "quake3": find_quake3, "jedi": find_jedi, "raze": find_raze, "doom": find_doom,
            "goldsrc": find_goldsrc, "doom3": find_doom3}
 # Half-Life first, as it takes whole folders. Doom last: it accepts every WAD and any mod that looks like its own.
-ORDER = ["goldsrc", "doom3", "quake", "jedi", "quake3", "raze", "doom"]
+ORDER = ["goldsrc", "doom3", "quake2", "quake", "jedi", "quake3", "raze", "doom"]
 
 
 def _order(port):
@@ -849,6 +902,26 @@ def _check_quake(port, name, f, size):
                 return ("ok", k["title"]) if fits else ("bad", f"This isn't {k['title']}")
 
 
+def _check_quake2(port, name, f, size):
+    low = name.lower()
+    if low.endswith(".ogg") and f.read(4) != b"OggS":
+        return "bad", "Not a music file"
+    if not low.endswith(".pak"):
+        return None
+    pak = pak_names(f, size)
+    if pak is None:
+        return "bad", "Not a Quake II file"
+    known = next((k for k in port.spec["paks"] if k["file"] == low), None)
+    if not known or quake2_pak(known, pak, size):
+        return ("ok", known["title"]) if low == "pak0.pak" else None
+    if "maps/demo1.bsp" in pak:
+        return "note", "The demo. Import pak0.pak of your own Quake II for the whole game."
+    no = next((r for r in port.spec["refused"] if r["has"] in pak), None)
+    if low == "pak0.pak":
+        return "bad", f"This is from {no['title']}" if no else "This isn't Quake II's own file"
+    return "note", "Not Quake II's own file of that name"
+
+
 def _check_quake3(port, name, f, size):
     if not name.lower().endswith(".pk3"):
         return None
@@ -904,7 +977,7 @@ def _check_doom3(port, name, f, size):
         return "bad", f"This isn't the file of {game['title']}"
 
 
-_CHECKS = {"goldsrc": _check_goldsrc, "doom": _check_doom, "quake": _check_quake, "quake3": _check_quake3, "jedi": _check_jedi, "raze": _check_raze,
+_CHECKS = {"goldsrc": _check_goldsrc, "doom": _check_doom, "quake": _check_quake, "quake2": _check_quake2, "quake3": _check_quake3, "jedi": _check_jedi, "raze": _check_raze,
            "doom3": _check_doom3}
 
 
