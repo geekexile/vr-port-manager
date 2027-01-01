@@ -7,6 +7,7 @@ import tempfile
 import threading
 import time
 from pathlib import Path
+from unittest import mock
 
 from PySide6.QtTest import QTest
 
@@ -50,11 +51,13 @@ def wait(what, ready):
 
 server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Server)
 threading.Thread(target=server.serve_forever, daemon=True).start()
-for name, data in (("quake/id1/pak0.pak", PAK0), ("quake/id1/pak1.pak", PAK1), ("doom/wads/DOOM.WAD", wad(b"IWAD", "E1M1")), ("quake2/pak0.pak", b"x")):
+for name, data in (("quake/id1/pak0.pak", PAK0), ("quake/id1/pak1.pak", PAK1), ("doom/wads/DOOM.WAD", wad(b"IWAD", "E1M1")), ("quake2/pak0.pak", b"x"),
+                   ("jedi/JK2/base/expanded_menu.pk3", b"x"), ("raze/raze/duke/DUKE3D.GRP", b"x"), ("doom3/base/x.cfg", b"x")):
     (home / name).parent.mkdir(parents=True, exist_ok=True)
     (home / name).write_bytes(data)
 drop.mkdir()
-backend, state = ui_tools.start({"quakequest": home / "quake", "questzdoom": home / "doom", "quake2quest": home / "quake2"},
+backend, state = ui_tools.start({"quakequest": home / "quake", "questzdoom": home / "doom", "quake2quest": home / "quake2",
+                                 "jkxr": home / "jedi", "razexr": home / "raze", "doom3quest": home / "doom3"},
                                 "quakequest", drop, sys.argv[1], dry_run=False)
 port = backend.port
 for e in port.spec["get"]:
@@ -119,6 +122,20 @@ while flick.property("contentHeight") is None or flick.property("contentY") is N
 flick.setProperty("contentY", flick.property("contentHeight") - flick.height())
 shot("35-get-by-hand")
 check("says what else is needed", backend.offerStates["av"]["text"] == "Also needs Doom II" and backend.offerStates["sigil"]["text"] == "")
+for name, number in (("jkxr", "36"), ("razexr", "37"), ("doom3quest", "38")):
+    backend.choosePort(name)
+    QTest.qWait(150)
+    click("Get add-ons")
+    shot(f"{number}-get-{name}")
+    check(f"{name} has something to show", backend.offers != [])
+    if name == "jkxr":
+        menu = next(e for e in backend.port.spec["by_hand"] if e["files"] and e["files"][0].endswith("expanded_menu.pk3"))
+        check("what is here is listed as here", menu["title"] in [r["title"] for r in backend.offers[-1]["rows"]]
+              and backend.offerStates[menu["page"]] == {"text": "On this Frame", "button": ""})
+        opened = []
+        ui_tools.steam.browse = lambda url: opened.append(url) or mock.Mock(poll=lambda: None)
+        click("Open page")
+        check("opens the page", opened == ["https://" + backend.port.spec["by_hand"][0]["page"]])
 backend.choosePort("quake2quest")
 QTest.qWait(150)
 check("no page for a port without add-ons", find("Get add-ons") is None)

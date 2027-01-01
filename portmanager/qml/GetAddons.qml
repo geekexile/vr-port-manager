@@ -51,7 +51,7 @@ FocusScope {
                 spacing: 8
                 Text {
                     width: parent.width
-                    text: "Free add-ons for " + backend.status.port + ", fetched from where their makers or an archive offer them. Each download is checked before it is installed."
+                    text: backend.offersAbout
                     color: Theme.text
                     font.pixelSize: Theme.body
                     wrapMode: Text.Wrap
@@ -84,7 +84,8 @@ FocusScope {
                                 text: modelData.about + (loading ? "\n" + backend.loading.text : state_.text ? "\n" + state_.text : "")
                                 share: loading ? backend.loading.share : 0
                                 button: state_.button
-                                onClicked: button === "Cancel" ? backend.cancelDownload(modelData.id) : backend.download(modelData.id)
+                                onClicked: button === "Cancel" ? backend.cancelDownload(modelData.id)
+                                    : button === "Open page" ? backend.openPage(modelData.id) : backend.download(modelData.id)
                                 action.onActiveFocusChanged: if (action.activeFocus) { root.last = action; flick.reveal(row) }
                             }
                         }

@@ -83,5 +83,71 @@
   "valve",
   "bshift",
   "gearbox"
+ ],
+ "get_groups": [
+  {
+   "id": "maps",
+   "title": "Map packs for Half-Life"
+  }
+ ],
+ "get": [
+  {
+   "id": "destiny",
+   "title": "Road of Destiny",
+   "group": "maps",
+   "from": "the idgames2 archive",
+   "urls": [
+    "https://www.gamers.org/pub/idgames2/half-life/levels/rod.zip",
+    "https://ftpmirror1.infania.net/pub/idgames2/half-life/levels/rod.zip",
+    "https://www.dukeworld.com/idgames2/half-life/levels/rod.zip"
+   ],
+   "size": 2368323,
+   "sha256": "c481888bb29a96691810f79fb9919091d689e26f81aabaa2ed230c01247af6d5",
+   "files": [
+    "destiny/"
+   ],
+   "after": {
+    "valve/liblist.gam": "Half-Life"
+   },
+   "by": "Tanis Lee",
+   "note": "Five maps from 1999: your convoy is ambushed on the way to Black Mesa.",
+   "start": "rod01",
+   "unpack": {
+    "from": "Half-Life/valve",
+    "to": "destiny",
+    "write": {
+     "liblist.gam": "game \"Road of Destiny\"\nstartmap \"rod01\"\ntype \"singleplayer_only\"\ngamedll \"dlls/hl.dll\"\n"
+    }
+   }
+  },
+  {
+   "id": "exodus",
+   "title": "Exodus, Part 1",
+   "group": "maps",
+   "from": "the idgames2 archive",
+   "urls": [
+    "https://www.gamers.org/pub/idgames2/half-life/levels/exodus1.zip",
+    "https://ftpmirror1.infania.net/pub/idgames2/half-life/levels/exodus1.zip",
+    "https://www.dukeworld.com/idgames2/half-life/levels/exodus1.zip"
+   ],
+   "size": 1240594,
+   "sha256": "3e579bdffdd21705ea5e2feb9be1530a5da788f031120e84049bfec7a4622617",
+   "files": [
+    "exodus/"
+   ],
+   "after": {
+    "valve/liblist.gam": "Half-Life"
+   },
+   "by": "Exodus[Retal]",
+   "note": "Three maps on a prison ship. The next part was never added, so it ends with a missing map.",
+   "start": "exodus1",
+   "unpack": {
+    "from": "valve",
+    "to": "exodus",
+    "write": {
+     "liblist.gam": "game \"Exodus, Part 1\"\nstartmap \"exodus1\"\ntype \"singleplayer_only\"\ngamedll \"dlls/hl.dll\"\n"
+    }
+   }
+  }
  ]
 }

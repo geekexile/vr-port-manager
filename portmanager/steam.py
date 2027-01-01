@@ -117,6 +117,14 @@ HANDOFF = ('for i in $(seq 60); do kill -0 "$1" 2>/dev/null || break; sleep 0.25
            'exec steam -ifrunning "$2"')
 
 
+def browse(url):
+    """Open a page in the browser that is set as the default. Returns the process: a browser may stay in it until it closes.
+
+    It stays a child of this app, because the Frame only shows windows that belong to what Steam started."""
+    env = {k: v for k, v in os.environ.items() if k not in ("PYTHONPATH", "QT_QPA_PLATFORM", "QT_QUICK_BACKEND")}
+    return subprocess.Popen(["xdg-open", url], env=env, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
 def launch_command(appid, wait_pid):
     return ["systemd-run", "--user", "--collect", "--quiet", f"--unit=vr-port-manager-{time.time_ns()}",
             "bash", "-c", HANDOFF, "vr-port-manager", str(wait_pid), game_url(appid)]

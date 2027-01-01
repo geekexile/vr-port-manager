@@ -706,5 +706,56 @@
    191798609,
    "Redneck Rampage Rides Again"
   ]
+ ],
+ "get_groups": [
+  {
+   "id": "expansions",
+   "title": "Expansions"
+  }
+ ],
+ "get": [
+  {
+   "id": "wanton",
+   "title": "Wanton Destruction",
+   "group": "expansions",
+   "from": "an archive of 3D Realms' own files",
+   "urls": [
+    "https://www.gamers.org/pub/mirrors/ftp.3drealms.com/downloads/swwd.exe",
+    "https://ftpmirror1.infania.net/pub/3drealms/downloads/swwd.exe"
+   ],
+   "save": "swwd.zip",
+   "size": 22830080,
+   "sha256": "f35c89e15e5e2230e3318b4361a502c1825e9e592ce179b323f4d7daf37dd438",
+   "files": [
+    "raze/shadowwarrior/WT.GRP"
+   ],
+   "after": {
+    "raze/shadowwarrior/SW.GRP": "Shadow Warrior"
+   },
+   "by": "Sunstorm Interactive",
+   "note": "Expansion for Shadow Warrior with twelve levels, released for free in 2005."
+  },
+  {
+   "id": "twindragon",
+   "title": "Twin Dragon",
+   "group": "expansions",
+   "from": "the gamers.org archive",
+   "urls": [
+    "https://www.gamers.org/pub/games/sw/tc/tdragon/tdragon.zip",
+    "https://www.dukeworld.com/2001-current/buildgames/sw/tc/tdragon/tdragon.zip",
+    "https://ftpmirror1.infania.net/pub/3dportal/sw/tc/tdragon/tdragon.zip"
+   ],
+   "save": "TWINDRAG.GRP",
+   "size": 6236287,
+   "sha256": "b9e20c1ffce6fbbfdcfe98862a1195544c2958f51887bc5c3f5f4b8a8c36599c",
+   "files": [
+    "raze/shadowwarrior/TWINDRAG.GRP"
+   ],
+   "after": {
+    "raze/shadowwarrior/SW.GRP": "Shadow Warrior"
+   },
+   "by": "Level Infinity and Wylde Productions",
+   "note": "Expansion for Shadow Warrior, released for free in 1998."
+  }
  ]
 }

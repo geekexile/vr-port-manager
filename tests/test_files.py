@@ -385,7 +385,8 @@ class Recognize(Base):
 
     def test_doom_3_games_are_told_apart_by_their_maps(self):
         self.put("one/pak000.pk4", zip_of({"maps/game/erebus1.map": b"x"}))
-        self.put("Lost Mission.zip", zip_of({"d3le/lm_pak.pk4": zip_of({"maps/game/le_enpro1.map": b"x"}), "d3le/pak000.pk4": zip_of({"a": b"x"})}))
+        self.put("Lost Mission.zip", zip_of({"d3le/lm_pak.pk4": zip_of({"maps/game/le_enpro1.map": b"x"}), "d3le/pak000.pk4": zip_of({"a": b"x"}),
+                                              "languages/zpak000le_english.pk4": zip_of({"b": b"x"})}))
         self.bring_all()
         self.assertEqual(self.tree(self.doom3), ["d3le/lm_pak.pk4", "d3xp/pak000.pk4"])
 

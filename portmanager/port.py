@@ -154,7 +154,7 @@ class Port:
 
     def lacks(self, entry):
         """Titles of what a download also needs before it can be played, as far as that isn't on the Frame."""
-        return []
+        return [title for file, title in entry.get("after", {}).items() if not self.resolve(file)]
 
     def art(self, game):
         """The cover of a game, or None. "@port" stands for the port's own cover."""
@@ -458,6 +458,9 @@ class Quake3Port(QuakePort):
 
     BASE = "baseq3"
 
+    def lacks(self, entry):
+        return Port.lacks(self, entry)
+
     def _index(self):
         return {k: v for k, v in super()._index().items() if k.endswith(".pk3")}
 
@@ -493,8 +496,11 @@ class Quake3Port(QuakePort):
     def sets(self):
         patch = {k["file"] for k in self.spec["paks"]}
         files = {k: v for k, v in self.files.items() if k.split("/")[1] not in self.spec["own"]}  # the port puts its own back
+        packs = [(e["title"], [f.lower() for f in e["files"]]) for e in self.spec.get("get", [])]
+        extra = {f for _, names in packs for f in names}
         out = [("Quake III Arena", [v for k, v in files.items() if k in patch]),
-               ("Team Arena", [v for k, v in files.items() if k.startswith("missionpack/")])]
+               ("Team Arena", [v for k, v in files.items() if k.startswith("missionpack/") and k not in extra])]
+        out += [(title, [files[n] for n in names if n in files]) for title, names in packs]
         # saved games, settings, recordings and screenshots stay
         out += [(f"Mod: {g['title']}", [f for f in self._walk(g["game"]) if not f.lower().endswith((".cfg", ".sav", ".dm_68", ".jpg", ".tga"))])
                 for g in self._found_games()]
@@ -723,6 +729,11 @@ class GoldSrcPort(Port):
             except OSError:
                 about = {}
             known = self.spec["mods"].get(low)
+            pack = next((e for e in self.spec.get("get", []) if e["files"] == [low + "/"]), None)
+            if pack:
+                out.append({"id": "folder:" + folder, "title": pack["title"], "group": "found", "folder": folder, "files": [info],
+                            "start": pack["start"], "mods": [], "art": "", "note": f"By {pack['by']}. {pack['note']}"})
+                continue
             out.append({"id": "folder:" + folder, "title": known["title"] if known else (about.get("game") or about.get("title") or folder).strip(),
                         "group": "found", "folder": folder, "files": [info], "mods": [], "art": "",
                         "note": "Lambda1VR has game code for this one, but it hasn't been tried on the Frame yet." if known else
@@ -739,7 +750,8 @@ class GoldSrcPort(Port):
         folder = game["folder"]
         if not re.fullmatch(r"[\w-]+", folder, re.ASCII):  # the port cuts its command line at every space, and the engine refuses dots
             raise PortError(f"Lambda1VR can't load a folder named {folder}. Rename it with only letters, digits, - and _.")
-        return self._join([self.spec["program"], *self._quality(settings), "-game", folder])
+        return self._join([self.spec["program"], *self._quality(settings), "-game", folder,
+                           *(["+map", game["start"]] if "start" in game else [])])
 
 
 class Doom3Port(Port):

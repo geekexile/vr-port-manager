@@ -446,16 +446,17 @@ class Backend(QObject):
         spec, out = self.port.spec, []
 
         def row(e, text):
-            return {"id": e.get("id", ""), "title": e["title"], "about": text}
+            return {"id": e.get("id") or e["page"], "title": e["title"], "about": text}
         here = [e for e in spec.get("get", []) if fetch.have(self.port, e)]
         for g in spec.get("get_groups", []):
             new = [e for e in spec["get"] if e["group"] == g["id"] and e not in here]
             out.append({"title": g["title"], "text": "", "rows": [row(e, self._about(e)) for e in new]})
-        hand = [e for e in spec.get("by_hand", []) if not fetch.have(self.port, e)]
+        hand = {have: [row(e, "\n".join(x for x in (e["page"], e.get("note")) if x)) for e in spec.get("by_hand", [])
+                       if fetch.have(self.port, e) == have] for have in (True, False)}
         folder = self.dropped["folder"]
-        out.append({"title": "From ModDB, by hand", "text": "ModDB doesn't allow apps to download from it. Open the address in a browser, copy "
-                    f"what you get to {folder} on this Frame, and open Files.", "rows": [row(e, e["page"]) for e in hand]})
-        out.append({"title": "Already on this Frame", "text": "", "rows": [row(e, self._about(e)) for e in here]})
+        out.append({"title": "By hand", "text": "These sites don't allow apps to download from them. Open page shows the page in your "
+                    f"browser. Put what you download in {folder} on this Frame, then open Files here.", "rows": hand[False]})
+        out.append({"title": "Already on this Frame", "text": "", "rows": [row(e, self._about(e)) for e in here] + hand[True]})
         self._offers = [g for g in out if g["rows"]]
         self.offersChanged.emit()
         self.offerStatesChanged.emit()
@@ -470,7 +471,14 @@ class Backend(QObject):
 
     @Property(bool, notify=offersChanged)
     def hasOffers(self):
-        return bool(self.port.spec.get("get"))
+        return bool(self.port.spec.get("get") or self.port.spec.get("by_hand"))
+
+    @Property(str, notify=offersChanged)
+    def offersAbout(self):
+        if not self.port.spec.get("get"):
+            return f"Places with free add-ons for {self.port.title}."
+        return (f"Free add-ons for {self.port.title}, fetched from where their makers or an archive offer them. "
+                "Each download is checked before it is installed.")
 
     @Property("QVariantMap", notify=offerStatesChanged)
     def offerStates(self):
@@ -485,7 +493,26 @@ class Backend(QObject):
             else:
                 lacks = self.port.lacks(e)
                 out[e["id"]] = {"text": "Also needs " + " and ".join(lacks) if lacks else "", "button": "Download"}
+        for e in self.port.spec.get("by_hand", []):
+            there = fetch.have(self.port, e)
+            out[e["page"]] = {"text": "On this Frame" if there else "", "button": "" if there else "Open page"}
         return out
+
+    @Slot(str)
+    def openPage(self, page):
+        if page not in [e["page"] for e in self.port.spec.get("by_hand", [])]:
+            return
+        url = "https://" + page
+        if self.dry_run:
+            self._say(f"{url} would be opened in the browser.")
+            return
+        problem = f"The browser couldn't be opened. The address is {url}"
+        try:
+            browser = steam.browse(url)
+        except OSError:
+            self._say(problem)
+            return
+        QTimer.singleShot(4000, lambda: self._say(problem) if browser.poll() else None)  # None: still open; 0: handed over
 
     @Property("QVariantMap", notify=loadingChanged)
     def loading(self):

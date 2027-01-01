@@ -98,9 +98,35 @@
  },
  "not_ours": [
   "q4base",
+  "languages",
   "q4mp"
  ],
  "folders": [
   "base"
+ ],
+ "by_hand": [
+  {
+   "title": "Classic Doom 3",
+   "page": "moddb.com/downloads/classic-doom-3-131",
+   "files": [
+    "cdoom/"
+   ]
+  },
+  {
+   "title": "Phobos",
+   "page": "moddb.com/mods/phobos",
+   "files": [
+    "tfphobos/"
+   ],
+   "note": "Needs Resurrection of Evil."
+  },
+  {
+   "title": "The Lost Mission, for the original Doom 3",
+   "page": "moddb.com/mods/the-lost-mission",
+   "files": [
+    "d3le/lm_pak.pk4"
+   ],
+   "note": "The BFG Edition's expansion, made to work with the 2004 game. The BFG Edition's own files don't work here. Needs Resurrection of Evil."
+  }
  ]
 }

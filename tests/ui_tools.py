@@ -11,6 +11,7 @@ from PySide6.QtTest import QTest
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
+from portmanager import steam  # noqa: E402,F401  (for the checks that stand in for it)
 from portmanager.app import Backend  # noqa: E402
 from portmanager.files import DropFolder  # noqa: E402
 from portmanager.port import Port, State  # noqa: E402

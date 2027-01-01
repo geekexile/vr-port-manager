@@ -8,9 +8,9 @@ import threading
 import unittest
 from unittest import mock
 
-from test_files import BSP, PAK0, PAK1, ROOT, Base, pak_of, wad, zip_of
+from test_files import BSP, BSP3, BSPH, PAK0, PAK1, ROOT, WAD3, Base, grp, pak_of, wad, zip_of
 
-from portmanager import fetch
+from portmanager import fetch, files
 from portmanager.port import PortError
 
 
@@ -131,6 +131,45 @@ class Download(Base):
         self.assertEqual(lacks("zblood"), ["VR weapons for ZBlood"])
 
 
+    def test_shadow_warrior_expansions(self):
+        e = fetch.entry(self.raze, "wanton")
+        self.assertEqual(self.raze.lacks(e), ["Shadow Warrior"])
+        self.put("raze/shadowwarrior/SW.GRP", grp(), self.raze.data)
+        self.assertEqual(self.raze.lacks(e), [])
+        self.get(self.raze, self.offer("swwd.exe", b"MZ program" * 50 + zip_of({"SETUP.EXE": b"x", "WT.GRP": grp()}), e["files"], save=e["save"]))
+        e = fetch.entry(self.raze, "twindragon")
+        self.get(self.raze, self.offer("tdragon.zip", zip_of({"$BOAT.MAP": b"x"}), e["files"], save=e["save"]))
+        self.assertEqual(self.tree(self.raze), [f"raze/shadowwarrior/{n}.GRP" for n in ("SW", "TWINDRAG", "WT")])
+
+    def test_team_arena_maps_are_an_entry_of_their_own(self):
+        self.put("missionpack/pak0.pk3", b"x", self.quake3.data)
+        e = fetch.entry(self.quake3, "ta2")
+        self.assertEqual(self.quake3.lacks(e), [])
+        inside = {f: zip_of({"maps/a_ta.bsp": BSP3, "scripts/a.arena": b"x"}) for f in e["files"]}
+        self.get(self.quake3, self.offer("ta.zip", zip_of({**inside, "missionpack/ctf.cfg": b"x", "server.bat": b"x"}), e["files"]))
+        self.assertEqual(self.tree(self.quake3), sorted(["missionpack/pak0.pk3", *e["files"]]))
+        sets = dict(self.quake3.sets())
+        self.assertEqual((sets["Team Arena"], sets[e["title"]]), (["missionpack/pak0.pk3"], e["files"]))
+
+    def test_half_life_maps_get_a_folder_of_their_own(self):
+        e = fetch.entry(self.half, "exodus")
+        self.assertEqual(self.half.lacks(e), ["Half-Life"])
+        content = zip_of({"valve/maps/EXODUS1.bsp": BSPH, "valve/maps/graphs/E1.nod": b"x", "valve/Exodus.wad": WAD3, "Exodus1.txt": b"x",
+                          "valve/../../evil.bsp": BSPH})
+        self.get(self.half, {**self.offer("exodus1.zip", content, e["files"]), "unpack": e["unpack"]})
+        self.assertEqual(self.tree(self.half), ["exodus/exodus.wad", "exodus/liblist.gam", "exodus/maps/exodus1.bsp"])
+        for n, d in {"liblist.gam": b'game "Half-Life"', "maps/c0a0.bsp": BSPH, "maps/c5a1.bsp": BSPH}.items():
+            self.put("valve/" + n, d, self.half.data)
+        g = self.half.game("folder:exodus")
+        self.assertEqual((g["title"], g["missing"]), ("Exodus, Part 1", []))
+        self.assertEqual(self.half.command(g, {"supersampling": 1.3, "msaa": 1}), "xash3d -game exodus +map exodus1")
+        self.assertEqual(files.remove(self.half, files.installed(self.half)[-1]["id"])["title"], "Mod: Exodus, Part 1")
+        self.assertFalse((self.half.data / "exodus").exists())
+
+    def test_a_page_without_files_stays_listed(self):
+        self.assertFalse(fetch.have(self.jedi, {"files": []}))
+
+
 class Catalogue(unittest.TestCase):
     def test_entries_are_complete(self):
         for path in (ROOT / "ports").glob("*.json"):
@@ -148,7 +187,7 @@ class Catalogue(unittest.TestCase):
                         self.assertRegex(u, r"^https?://[\w./-]+$")
                         self.assertNotRegex(u, r"moddb|youfailit")  # they don't allow this
             for e in spec.get("by_hand", []):
-                self.assertTrue(re.match(r"moddb\.com/(downloads|addons)/start/\d+$", e["page"]) and e["files"] and e["title"])
+                self.assertTrue(re.match(r"(moddb\.com|jkhub\.org)/[\w/-]+$", e["page"]) and "files" in e and e["title"])
 
 
 if __name__ == "__main__":

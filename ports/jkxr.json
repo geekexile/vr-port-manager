@@ -186,5 +186,31 @@
   "JK2/base",
   "JK3",
   "JK3/base"
+ ],
+ "by_hand": [
+  {
+   "title": "Single-player mods for Jedi Outcast",
+   "page": "jkhub.org/files/category/68-single-player",
+   "files": []
+  },
+  {
+   "title": "Single-player mods for Jedi Academy",
+   "page": "jkhub.org/files/category/30-single-player",
+   "files": []
+  },
+  {
+   "title": "Expanded Menu for Jedi Outcast",
+   "page": "moddb.com/mods/jedi-outcast-expanded-menu",
+   "files": [
+    "JK2/base/expanded_menu.pk3"
+   ]
+  },
+  {
+   "title": "Dark Forces Mod, demo for Jedi Outcast",
+   "page": "moddb.com/games/star-wars-jedi-knight-ii/downloads/dark-forces-mod-demo",
+   "files": [
+    "JK2/darkforces/"
+   ]
+  }
  ]
 }

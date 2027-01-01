@@ -7,7 +7,7 @@ Looks after the data files of Dr Beef's VR ports, and of PreyVR, on the Steam Fr
 - **Import:** copy anything into one folder on the Frame. The app recognizes the files, whatever they are called, and puts them where the port expects them.
 - **Check:** see what a game is missing, whether its files are complete, and whether it is a version the port can use.
 - **Remove:** free up space, one game or mod at a time.
-- **Get add-ons:** download free map packs and mods for Doom and Quake.
+- **Get add-ons:** download free expansions, map packs and mods.
 - **Play:** pick a game, choose its settings and mods, press Play.
 
 ## Supported ports
@@ -77,7 +77,7 @@ The official JKXR 1.2.0 runs on the Frame, but both games need the setting this 
 
 Lambda1VR crashes while closing on the Frame, after everything has been saved. You may not notice.
 
-**Doom3Quest:** `pak000.pk4` to `pak008.pk4` in the `base` folder of the original Doom 3, and the `d3xp` folder of Resurrection of Evil. Copy the whole `Doom 3` folder of your Steam library, or just those two. The BFG Edition's files don't work and are refused. The Lost Mission needs a version made for the original Doom 3, with an `lm_pak.pk4`. A folder with PK4 files is kept as a mod; mods with game code of their own are refused, except the ones Doom3Quest has support for (Classic Doom 3, Doom II for Doom 3, Phobos).
+**Doom3Quest:** `pak000.pk4` to `pak008.pk4` in the `base` folder of the original Doom 3, and the `d3xp` folder of Resurrection of Evil. Copy the whole `Doom 3` folder of your Steam library, or just those two. The BFG Edition's files don't work and are refused. The Lost Mission came with the BFG Edition, but those files don't work either: it needs the fan-made version for the original Doom 3, with an `lm_pak.pk4`. A folder with PK4 files is kept as a mod; mods with game code of their own are refused, except the ones Doom3Quest has support for (Classic Doom 3, Doom II for Doom 3, Phobos).
 
 If you face the wrong way when Doom3Quest starts, use the Frame's own recentering. Sharpness and smooth edges are in the game's VR options.
 
@@ -95,15 +95,24 @@ PreyVR reads no command line, so this app only starts it. The bonus maps are in 
 
 ## Getting add-ons
 
-QuestZDoom and QuakeQuest have a "Get add-ons" page: 36 free games, map packs and mods for Doom, and 11 episodes and map packs for Quake (Beyond Belief works on the Frame; the others are not tried yet). Press Download; several can wait in line, and Cancel stops one.
+Most ports have a "Get add-ons" page. Press Download; several can wait in line, and Cancel stops one.
+
+| Port | To download | Status |
+| --- | --- | --- |
+| QuestZDoom | 36 free games, map packs and mods | Several played |
+| QuakeQuest | 11 episodes and map packs | Beyond Belief played, the others not tried yet |
+| RazeXR | Wanton Destruction and Twin Dragon, the two free expansions of Shadow Warrior (needs the full US version 1.2) | Not tried yet |
+| Quake3Quest | id Software's two free map packs for Team Arena | Not tried yet |
+| Lambda1VR | Road of Destiny and Exodus, two small map packs for Half-Life. Each gets a folder of its own, apart from Half-Life's files | Not tried yet |
+| JKXR, Doom3Quest | Only web addresses, see below | |
 
 - Nothing is downloaded until you press the button, and the app contacts no server otherwise.
-- Every file comes from where its maker or an archive offers it: two copies of the idgames archive, Quaddicted, GitHub and the makers' own sites. None of them are in this project.
+- Every file comes from where its maker or an archive offers it: the archives of gamers.org, Infania and Dukeworld, Quaddicted, GitHub and the makers' own sites. None of them are in this project.
 - The app knows the size and SHA-256 checksum of every file. One that has changed since it was checked is refused, so a new version of a mod needs an update of this app.
 - Only the files the app knows are taken from a download. A different version that is already on the Frame moves to `VRPortDrop/Replaced`.
 - Downloads stop when you start a game or quit.
 
-ModDB doesn't allow programs to download from it. For 39 more Doom add-ons the page shows the address, to open in a browser yourself; the file goes to the drop folder like any other.
+ModDB and JKHub don't allow programs to download from them. For those, the page has an "Open page" button that shows the site in your default browser: 39 more add-ons for Doom, 9 for Quake III, and a few places to look for Jedi Outcast, Jedi Academy and Doom 3. Put the file in the drop folder like any other. What you already have is listed as being on the Frame.
 
 ## Install or update
 

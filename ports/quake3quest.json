@@ -100,5 +100,124 @@
  "folders": [
   "baseq3",
   "missionpack"
+ ],
+ "get_groups": [
+  {
+   "id": "packs",
+   "title": "Map packs for Team Arena"
+  }
+ ],
+ "get": [
+  {
+   "id": "ta1",
+   "title": "Team Arena Map Pack 1",
+   "group": "packs",
+   "from": "an archive of id Software's own files",
+   "urls": [
+    "https://www.gamers.org/pub/mirrors/ftp.idsoftware.com/teamarena/map_paks/TA_mappak1b.zip",
+    "https://ftpmirror1.infania.net/pub/idsoftware/teamarena/map_paks/TA_mappak1b.zip"
+   ],
+   "size": 16644246,
+   "sha256": "66bba34eb794948a07ea632cd097c943a97255a042ffa5833b27169f2e4765a2",
+   "files": [
+    "missionpack/dbox2_ta.pk3",
+    "missionpack/hal9000_b_ta.pk3",
+    "missionpack/japanc_ta.pk3",
+    "missionpack/schad_ta.pk3"
+   ],
+   "after": {
+    "missionpack/pak0.pk3": "Team Arena"
+   },
+   "by": "id Software",
+   "note": "Four maps. They are in the game's own list of maps."
+  },
+  {
+   "id": "ta2",
+   "title": "Team Arena Map Pack 2",
+   "group": "packs",
+   "from": "an archive of id Software's own files",
+   "urls": [
+    "https://www.gamers.org/pub/mirrors/ftp.idsoftware.com/teamarena/map_paks/TA_mappak2.zip",
+    "https://ftpmirror1.infania.net/pub/idsoftware/teamarena/map_paks/TA_mappak2.zip"
+   ],
+   "size": 14425539,
+   "sha256": "ecc234df39051459005a225eade59826200b263369abcbdc3507ac8f0b1d0dd3",
+   "files": [
+    "missionpack/cas1_ta.pk3",
+    "missionpack/nedsctf2_ta.pk3",
+    "missionpack/pyrmageddon_ta.pk3",
+    "missionpack/riscq3ctf1_ta.pk3"
+   ],
+   "after": {
+    "missionpack/pak0.pk3": "Team Arena"
+   },
+   "by": "id Software",
+   "note": "Four maps. They are in the game's own list of maps."
+  }
+ ],
+ "by_hand": [
+  {
+   "title": "CPMA map pack",
+   "page": "moddb.com/addons/start/47573",
+   "files": [
+    "baseq3/map_cpm10.pk3"
+   ]
+  },
+  {
+   "title": "Dreamcast map pack, with a single-player tournament",
+   "page": "moddb.com/addons/start/229329",
+   "files": [
+    "baseq3/dc_mappack.pk3"
+   ]
+  },
+  {
+   "title": "HD menus and icons",
+   "page": "moddb.com/addons/start/230603",
+   "files": [
+    "baseq3/pak9hqq36.pk3"
+   ]
+  },
+  {
+   "title": "HD weapons (light)",
+   "page": "moddb.com/addons/start/232697",
+   "files": [
+    "baseq3/a_QuakeArenaArcade.pk3"
+   ]
+  },
+  {
+   "title": "Quake Live announcer",
+   "page": "moddb.com/downloads/start/218110",
+   "files": [
+    "baseq3/z_QuakeLiveAnnouncer(New).pk3"
+   ]
+  },
+  {
+   "title": "Quake3Quest VR Mappack 1",
+   "page": "moddb.com/addons/start/231438",
+   "files": [
+    "baseq3/auh3dm1.pk3"
+   ]
+  },
+  {
+   "title": "Quake3Quest VR Mappack 2",
+   "page": "moddb.com/addons/start/231439",
+   "files": [
+    "baseq3/alkdm06.pk3"
+   ]
+  },
+  {
+   "title": "The Crazy Map Pack 1",
+   "page": "moddb.com/addons/start/233280",
+   "files": [
+    "baseq3/zih_roof.pk3"
+   ]
+  },
+  {
+   "title": "The Crazy Map Pack 2",
+   "page": "moddb.com/addons/start/233281",
+   "files": [
+    "baseq3/simpsons.pk3"
+   ]
+  }
  ]
 }

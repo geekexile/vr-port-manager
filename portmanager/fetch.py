@@ -8,6 +8,9 @@ import http.client
 import shutil
 import urllib.error
 import urllib.request
+import zipfile
+import zlib
+from pathlib import PurePosixPath
 
 from .files import DropFolder
 from .port import PortError
@@ -28,8 +31,9 @@ def entry(port, entry_id):
 
 
 def have(port, e):
-    """Whether everything from this entry is on the Frame. A name ending in / stands for a whole folder."""
-    return all(any(k.lower().startswith(f.lower()) for k in port.files) if f.endswith("/") else port.resolve(f) for f in e["files"])
+    """Whether everything from this entry is on the Frame. A name ending in / stands for a whole folder; an entry without
+    files is only a page to look at."""
+    return bool(e["files"]) and all(any(k.lower().startswith(f.lower()) for k in port.files) if f.endswith("/") else port.resolve(f) for f in e["files"])
 
 
 def _transfer(url, e, target, progress, stop):
@@ -87,9 +91,34 @@ def download(e, drop, progress, stop):
         raise
 
 
+def _unpack(e, folder):
+    """Turn maps that were made to be poured into the game's own folder into a folder of their own. Names become lower
+    case: the maps ask for each other without minding it, and the Frame does mind."""
+    rule = e["unpack"]
+    to = folder / rule["to"]
+    archive = next(p for p in folder.iterdir() if p.is_file())
+    try:
+        with zipfile.ZipFile(archive) as z:
+            for i in z.infolist():
+                name = PurePosixPath(i.filename)
+                if i.is_dir() or ".." in name.parts or not name.is_relative_to(rule["from"]) or name.suffix.lower() == ".nod":
+                    continue  # .nod files are made for one engine, and it makes its own
+                target = to / str(name.relative_to(rule["from"])).lower()
+                target.parent.mkdir(parents=True, exist_ok=True)
+                with z.open(i) as a, open(target, "wb") as b:
+                    shutil.copyfileobj(a, b)
+    except (zipfile.BadZipFile, zlib.error, NotImplementedError, RuntimeError) as exc:
+        raise PortError(f"{e['title']} couldn't be unpacked.") from exc
+    for name, text in rule["write"].items():
+        (to / name).write_text(text, encoding="utf-8", newline="\n")
+    archive.unlink()
+
+
 def install(port, e, folder, drop):
     """Bring a download to its port the way the drop folder does. Only the files the catalogue names; nothing else in it is used."""
     try:
+        if "unpack" in e:
+            _unpack(e, folder)
         here = DropFolder(folder, settle=0, replaced=drop.path)
         found, _ = here.scan([port])
         names = [f.lower() for f in e["files"]]
