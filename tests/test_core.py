@@ -514,6 +514,38 @@ class Rtcw(unittest.TestCase):
         self.assertEqual(sorted(p.name for p in self.data.iterdir()), ["Main", "commandline.txt"])
 
 
+class Prey(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.data = Path(tmp.name) / "PreyVR"
+        (self.data / "preybase").mkdir(parents=True)
+        self.port = Port.load(ROOT / "ports/preyvr.json", data=self.data)
+
+    def add(self, *names):
+        for n in names:
+            (self.data / "preybase" / n).write_bytes(b"x")
+        self.port.rescan()
+        return self.port.game("prey")
+
+    def test_the_game_starts_without_a_command_line(self):
+        self.assertEqual(len(self.add("vr_support.pk4", "lostcity.pk4")["missing"]), 5)
+        game = self.add("PAK000.pk4", "pak001.pk4", "pak002.pk4", "pak003.pk4")
+        with self.assertRaisesRegex(PortError, "pak004.pk4"):
+            self.port.command(game, self.port.spec["defaults"])
+        game = self.add("pak004.pk4")
+        command = self.port.command(game, self.port.spec["defaults"])
+        self.assertEqual((command, self.port.note(game), self.port.settings), ("", "", []))
+        self.port.activate(command)
+        self.assertEqual([p.name for p in self.data.iterdir()], ["preybase"], "nothing is written")
+
+    def test_the_demo_says_so(self):
+        game = self.add("demo00.pk4")
+        self.assertEqual(game["missing"], [])
+        self.assertIn("demo", self.port.note(game))
+        self.assertIn("preybase/pak001.pk4", self.add("pak000.pk4")["missing"], "no longer the demo")
+
+
 class Raze(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()

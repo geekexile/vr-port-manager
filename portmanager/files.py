@@ -724,10 +724,41 @@ def find_rtcw(port, pile):
             pile.take(port, "RTCWQuest's own files", ports_own, "RTCWQuest brings these along itself.")
 
 
+def find_prey(port, pile):
+    sizes, homes = port.spec["sizes"], ("preybase", port.spec["folder"].lower())
+    for folder in pile.folders():
+        packs = {s: None for s in pile.within(folder) if s.ext == ".pk4"}
+        for s in packs:
+            try:
+                with s.open() as f:
+                    packs[s] = {n.lower() for n in zip_names(f)}
+            except UNREADABLE:
+                pass
+        full = any(n and "maps/game/roadhouse.map" in n and s.low == "pak000.pk4" for s, n in packs.items())
+        home = full or any(p.lower() in homes for p in (*folder.parts, pile.name))
+        game, own = [], []
+        for s, names in packs.items():
+            if home and port.own(s.low):
+                own.append((s, s.name))
+            elif names is None:
+                if home:
+                    pile.take(port, s.name, [(s, s.name)], "This file is damaged or incomplete. Copy it again.")
+            elif sizes.get(s.low) == s.size or full and port.GAME.match(s.low):
+                game.append((s, f"preybase/{s.low}"))
+            elif home and s.low == "pak000.pk4":
+                pile.take(port, str(s.rel), [(s, s.name)], "This isn't the pak000.pk4 of Prey.")
+            elif home:
+                pile.take(port, f"Prey add-on: {s.name}", [(s, f"preybase/{s.name}")])
+        if game:
+            pile.take(port, "Prey (2006)" if full else "Prey (2006), part of the files", game)
+        if own:
+            pile.take(port, "PreyVR's own files", own, "PreyVR brings its demo and bonus maps along itself.")
+
+
 FINDERS = {"quake": find_quake, "quake2": find_quake2, "quake3": find_quake3, "jedi": find_jedi, "raze": find_raze, "doom": find_doom,
-           "goldsrc": find_goldsrc, "doom3": find_doom3, "rtcw": find_rtcw}
+           "goldsrc": find_goldsrc, "doom3": find_doom3, "rtcw": find_rtcw, "prey": find_prey}
 # Half-Life first, as it takes whole folders. Doom last: it accepts every WAD and any mod that looks like its own.
-ORDER = ["goldsrc", "doom3", "quake2", "quake", "rtcw", "jedi", "quake3", "raze", "doom"]
+ORDER = ["goldsrc", "prey", "doom3", "quake2", "quake", "rtcw", "jedi", "quake3", "raze", "doom"]
 
 
 def _order(port):
@@ -997,6 +1028,15 @@ def _check_rtcw(port, name, f, size):
         return "ok", f"{len(maps)} maps" if len(maps) > 1 else f"Map: {maps[0]}"
 
 
+def _check_prey(port, name, f, size):
+    names = {n.lower() for n in zip_names(f)}
+    low = name.lower()
+    if low == port.DEMO:
+        return "note", "The demo. Import the base folder of your own Prey for the whole game."
+    if low == "preybase/pak000.pk4":
+        return ("ok", "The full game") if "maps/game/roadhouse.map" in names else ("bad", "This isn't the file of Prey")
+
+
 def _check_jedi(port, name, f, size):
     if not name.lower().endswith(".pk3"):
         return None
@@ -1038,7 +1078,7 @@ def _check_doom3(port, name, f, size):
 
 
 _CHECKS = {"goldsrc": _check_goldsrc, "doom": _check_doom, "quake": _check_quake, "quake2": _check_quake2, "quake3": _check_quake3, "jedi": _check_jedi, "raze": _check_raze,
-           "doom3": _check_doom3, "rtcw": _check_rtcw}
+           "doom3": _check_doom3, "rtcw": _check_rtcw, "prey": _check_prey}
 
 
 def check_game(port, game):

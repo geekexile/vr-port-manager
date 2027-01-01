@@ -71,9 +71,9 @@ class Base(unittest.TestCase):
         self.home = Path(tmp.name)
         self.drop = DropFolder(self.home / "drop", settle=0)
         self.drop.path.mkdir()
-        self.doom, self.quake, self.raze, self.quake3, self.jedi, self.half, self.doom3, self.quake2, self.rtcw = self.ports = [
+        self.doom, self.quake, self.raze, self.quake3, self.jedi, self.half, self.doom3, self.quake2, self.rtcw, self.prey = self.ports = [
             Port.load(ROOT / f"ports/{i}.json", data=self.home / i) for i in ("questzdoom", "quakequest", "razexr", "quake3quest", "jkxr", "lambda1vr",
-                                                               "doom3quest", "quake2quest", "rtcwquest")]
+                                                               "doom3quest", "quake2quest", "rtcwquest", "preyvr")]
         for p in self.ports:
             p.data.mkdir()
 
@@ -397,9 +397,11 @@ class Recognize(Base):
         self.put("loose.pk4", zip_of({"def/a.def": b"x"}))
         self.put("bad/base/pak001.pk4", zip_of({"a": b"x"})[:-9])
         self.scan()
-        self.assertEqual({i.state for i in self.items}, {"problem"})
-        self.assertEqual({i.title for i in self.items}, {"Doom 3 BFG Edition", "Doom 3 mod: coded", "Doom 3 mod: loose.pk4", "pak001.pk4"})
-        self.assertEqual(sorted(self.unknown), ["Prey/base/pak000.pk4", "Quake 4/q4base/pak001.pk4"])
+        self.assertEqual([i.title for i in self.items if i.port is self.prey], ["Prey (2006)"])
+        rest = [i for i in self.items if i.port is not self.prey]
+        self.assertEqual({i.state for i in rest}, {"problem"})
+        self.assertEqual({i.title for i in rest}, {"Doom 3 BFG Edition", "Doom 3 mod: coded", "Doom 3 mod: loose.pk4", "pak001.pk4"})
+        self.assertEqual(sorted(self.unknown), ["Quake 4/q4base/pak001.pk4"])
 
     def test_doom_3_mods(self):
         self.put("My mod/a.pk4", zip_of({"def/a.def": b"x"}))
@@ -584,6 +586,60 @@ class Recognize(Base):
         for content in (zip_of({"maps/q3dm1.bsp": BSP3}), WOLF[:-9]):
             self.put("Main/pak0.pk3", content, self.rtcw.data)
             self.assertEqual(check_file(self.rtcw, "Main/pak0.pk3")[0], "bad")
+
+    def prey_paks(self, top, base=None):
+        for i in range(5):
+            self.put(f"{top}pak00{i}.pk4", zip_of({"maps/game/roadhouse.map" if not i else f"dds/{i}.dds": b"x"}), base)
+        self.put(top + "game00.pk4", zip_of({"binary.conf": b"0", "gamex86.dll": b"MZ"}), base)
+
+    def test_prey_from_the_steam_folder(self):
+        self.prey_paks("Prey/base/")
+        for n in ("prey.exe", "base/preyconfig.cfg", "base/savegames/a.save"):
+            self.put("Prey/" + n, b"x")
+        self.assertEqual({(i.port, t, i.state, len(i.moves)) for t, i in self.scan().items()}, {(self.prey, "Prey (2006)", "new", 6)})
+        self.bring_all()
+        self.assertEqual(self.tree(self.prey), ["preybase/game00.pk4", *(f"preybase/pak00{i}.pk4" for i in range(5))])
+        self.assertEqual(self.tree(self.doom3), [])
+        self.assertEqual(len(self.left()), 3)
+        state, text = check_game(self.prey, self.prey.game("prey"))
+        self.assertEqual(state, "ok")
+        self.assertIn("6 files", text)
+        self.assertIn("The full game", text)
+
+    def test_prey_zipped_and_from_a_quest(self):
+        self.put("Prey.zip", zip_of({f"pak00{i}.pk4": zip_of({"maps/game/roadhouse.map" if not i else "a": b"x"}) for i in range(5)}))
+        self.put("PreyVR/preybase/HD.pk4", zip_of({"textures/a.tga": b"x"}))
+        self.put("PreyVR/preybase/lostcity.pk4", zip_of({"maps/bja_sp/lostcity.map": b"x"}))
+        self.put("PreyVR/preybase/DemoBackup/demo00.pk4", zip_of({"maps/game/feedingtowera.map": b"x"}))
+        self.put("PreyVR/preybase/cut.pk4", zip_of({"a": b"x"})[:-9])
+        self.put("PreyVR/preybase/pak000.pk4", zip_of({"maps/game/mars_city1.map": b"x"}))
+        self.scan()
+        self.assertEqual(sorted((i.port.id, i.title, i.state) for i in self.items), sorted([
+            ("preyvr", "Prey (2006)", "new"), ("preyvr", "Prey add-on: HD.pk4", "new"), ("preyvr", "PreyVR's own files", "problem"),
+            ("preyvr", "PreyVR's own files", "problem"), ("preyvr", "cut.pk4", "problem"), ("preyvr", "PreyVR/preybase/pak000.pk4", "problem")]))
+
+    def test_doom_3_isnt_taken_for_prey(self):
+        self.put("Doom 3/base/pak000.pk4", zip_of({"maps/game/mars_city1.map": b"x"}))
+        self.put("Doom 3/base/pak001.pk4", zip_of({"a": b"x"}))
+        self.scan()
+        self.assertEqual({i.port for i in self.items}, {self.doom3})
+
+    def test_removing_prey_keeps_what_is_yours(self):
+        self.prey_paks("preybase/", self.prey.data)
+        mine = ["preybase/DemoBackup/demo00.pk4", "preybase/lostcity.pk4", "preybase/vr_support.pk4", "preybase/zPREY_SKY123.pk4",
+                "saves/preybase/preyconfig.cfg", "saves/preybase/savegames/a.save"]
+        for n in mine:
+            self.put(n, b"x", self.prey.data)
+        self.put("preybase/HD.pk4", zip_of({"textures/a.tga": b"x"}), self.prey.data)
+        e = {e["title"]: e for e in installed(self.prey)}
+        self.assertEqual({t: (x["state"], len(x["files"])) for t, x in e.items()}, {"Prey (2006)": ("ok", 6), "Add-on: HD.pk4": ("ok", 1)})
+        self.assertEqual(e["Prey (2006)"]["games"], ["Prey (2006)"])
+        remove(self.prey, e["Prey (2006)"]["id"])
+        self.assertEqual(self.tree(self.prey), sorted([*mine, "preybase/HD.pk4"]))
+        self.put("preybase/demo00.pk4", zip_of({"maps/game/feedingtowera.map": b"x"}), self.prey.data)
+        self.assertEqual(check_game(self.prey, self.prey.game("prey"))[0], "note")
+        self.put("preybase/pak000.pk4", zip_of({"maps/game/mars_city1.map": b"x"}), self.prey.data)
+        self.assertEqual(check_file(self.prey, "preybase/pak000.pk4")[0], "bad")
 
     def test_doom_files(self):
         self.put("doom2.wad", wad(b"IWAD", "MAP01"))

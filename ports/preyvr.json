@@ -1,0 +1,56 @@
+{
+ "id": "preyvr",
+ "title": "PreyVR",
+ "package": "com.lvonasek.preyvr",
+ "folder": "PreyVR",
+ "style": "prey",
+ "groups": [
+  {
+   "id": "games",
+   "title": "Games"
+  }
+ ],
+ "settings": [],
+ "hint": "The bonus maps are in the game's own menu, under Mods. Sharpness and smooth edges are in its options.",
+ "defaults": {
+  "supersampling": 1.3,
+  "msaa": 0
+ },
+ "games": [
+  {
+   "id": "prey",
+   "title": "Prey (2006)",
+   "group": "games",
+   "files": [
+    "preybase/pak000.pk4",
+    "preybase/pak001.pk4",
+    "preybase/pak002.pk4",
+    "preybase/pak003.pk4",
+    "preybase/pak004.pk4"
+   ],
+   "art": "@port",
+   "note": "",
+   "without_it": "This is the demo. Import the base folder of your own Prey for the whole game."
+  }
+ ],
+ "sizes": {
+  "pak000.pk4": 310998499,
+  "pak001.pk4": 302809611,
+  "pak002.pk4": 476183237,
+  "pak003.pk4": 307817095,
+  "pak004.pk4": 286719959,
+  "game00.pk4": 1685372
+ },
+ "own": [
+  "ar_ep1.pk4",
+  "lostcity.pk4",
+  "mod_sounds.pk4",
+  "omapsp_leonprey.pk4",
+  "revelations_demo.pk4",
+  "surprisinglyfocused.pk4",
+  "zprey_sky123.pk4"
+ ],
+ "folders": [
+  "preybase"
+ ]
+}

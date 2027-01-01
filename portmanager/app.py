@@ -213,7 +213,7 @@ class Backend(QObject):
             g = self.port.game(game_id)
             command = self.port.command(g, self.state.settings(self.port, g))
             if self.dry_run:
-                self._say(command)
+                self._say(command or f"{self.port.title} starts without a command line.")
                 return
             appid = steam.find_appid(self.port)
             self._not_running(self.all_ports)

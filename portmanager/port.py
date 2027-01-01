@@ -861,8 +861,52 @@ class RtcwPort(Port):
         return self.spec["program"]
 
 
+class PreyPort(Port):
+    """PreyVR: one game, all of it PK4 files in preybase. The port reads no command line, so none is written.
+
+    It puts its bonus maps and its own files back when they are missing, and the demo as long as the full game isn't there.
+    """
+
+    DEMO = "preybase/demo00.pk4"
+    GAME = re.compile(r"(pak|game)0\d\d?\.pk4$", re.I)
+
+    def own(self, name):
+        return bool(re.match(r"(vr_support\w*|demo0\d)\.pk4$", name, re.I)) or name.lower() in self.spec["own"]
+
+    def _index(self):
+        return {f"preybase/{n}".lower(): f"preybase/{n}" for n in self._listdir("preybase") if n.lower().endswith(".pk4")}
+
+    def is_demo(self):
+        return bool(self.resolve(self.DEMO)) and not self.resolve("preybase/pak000.pk4")
+
+    def needs(self, game):
+        return [self.DEMO] if self.is_demo() else game["files"]
+
+    def note(self, game):
+        return game["without_it"] if self.is_demo() else game["note"]
+
+    def _main(self):
+        return [v for v in self.files.values() if self.GAME.match(v.split("/")[1])]
+
+    def whole(self, game):
+        return self._main()
+
+    def sets(self):
+        main = self._main()
+        return [("Prey (2006)", main)] + [(f"Add-on: {v.split('/')[1]}", [v]) for v in self.files.values()
+                                          if v not in main and not self.own(v.split("/")[1])]
+
+    def command(self, game, settings):
+        self._check(game)
+        return ""
+
+    def activate(self, command):
+        if not self.installed:
+            raise PortError(f"{self.title} isn't installed on this Frame.")
+
+
 STYLES = {"doom": DoomPort, "quake": QuakePort, "quake2": Quake2Port, "quake3": Quake3Port, "jedi": JediPort, "raze": RazePort, "goldsrc": GoldSrcPort,
-          "doom3": Doom3Port, "rtcw": RtcwPort}
+          "doom3": Doom3Port, "rtcw": RtcwPort, "prey": PreyPort}
 
 
 class State:
