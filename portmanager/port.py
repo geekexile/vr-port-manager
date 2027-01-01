@@ -819,8 +819,50 @@ class Quake2Port(Port):
         return self.spec["program"]
 
 
+class RtcwPort(Port):
+    """RTCWQuest: one game, all of it PK3 files in Main. The port puts the demo's pak0.pk3 and its own files back when they
+    are missing, and reads no options for sharpness or smooth edges."""
+
+    def _index(self):
+        return {f"main/{n.lower()}": f"Main/{n}" for n in self._listdir("Main") if n.lower().endswith(".pk3") and n.lower() not in self.spec["own"]}
+
+    def is_demo(self):
+        name = self.resolve("Main/pak0.pk3")
+        try:
+            return bool(name) and (self.data / name).stat().st_size == self.spec["demo_size"]
+        except OSError:
+            return False
+
+    def needs(self, game):
+        """The sounds and texts of the full game are in sp_pak1.pk3; the demo has them in its only file."""
+        return game["files"] if self.is_demo() else [*game["files"], "Main/sp_pak1.pk3"]
+
+    def note(self, game):
+        if self.is_demo():
+            return game["without_it"]
+        gone = [n for n in self.spec["sizes"] if not self.resolve(f"Main/{n}")]
+        if gone and not game["missing"]:
+            return f"Files of the last patch are missing: {', '.join(gone)}. Import the Main folder of an updated game."
+        return game["note"]
+
+    def _main(self):
+        own = {"main/pak0.pk3", *(f"main/{n}" for n in self.spec["sizes"])}
+        return [v for k, v in self.files.items() if k in own]
+
+    def whole(self, game):
+        return self._main()
+
+    def sets(self):
+        main = self._main()
+        return [("Return to Castle Wolfenstein", main)] + [(f"Add-on: {v.split('/')[1]}", [v]) for v in self.files.values() if v not in main]
+
+    def command(self, game, settings):
+        self._check(game)
+        return self.spec["program"]
+
+
 STYLES = {"doom": DoomPort, "quake": QuakePort, "quake2": Quake2Port, "quake3": Quake3Port, "jedi": JediPort, "raze": RazePort, "goldsrc": GoldSrcPort,
-          "doom3": Doom3Port}
+          "doom3": Doom3Port, "rtcw": RtcwPort}
 
 
 class State:

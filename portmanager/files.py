@@ -37,6 +37,8 @@ GOLDSRC_CHECKED = {".bsp", ".wad", ".pak"}
 # parts of a Half-Life folder that are for the PC, belong to the player, or are made by the port itself
 GOLDSRC_SKIP = re.compile(r"^((cl_dlls|dlls|hw|save|screenshots|controller_configs)/.+|(config|autoexec|userconfig|controller|joystick|keyboard|video"
                           r"|opengl|gamesettings)\.cfg|[^/]+\.(dem|tmp|bak)|\.xash_id|commands\.lst|media/startupvids\.txt)$")
+RTCW_ONLINE = re.compile(r"mp_(bin|pak\d+|pakmaps\d+)\.pk3$")
+RTCW_MAP = re.compile(r"maps/[^/]+\.ai$")  # every single-player map has one, and no other game does
 DOOM_LUMP = re.compile(r"^(z?mapinfo|umapinfo|decorate|zscript|gldefs|modeldef|sndinfo|menudef|cvarinfo|animdefs|keyconf|loadacs)"
                        r"([./]|$)|^(sprites|flats|patches|voxels|acs)/", re.I)
 
@@ -677,10 +679,55 @@ def find_quake2(port, pile):
                 pile.take(port, "Quake II soundtrack", tracks)
 
 
+def find_rtcw(port, pile):
+    sizes, own = port.spec["sizes"], port.spec["own"]
+    for folder in pile.folders():
+        name = (folder.name or pile.name).lower()
+        packs = {s: None for s in pile.within(folder) if s.ext == ".pk3"}
+        for s in packs:
+            try:
+                with s.open() as f:
+                    packs[s] = {n.lower() for n in zip_names(f)}
+            except UNREADABLE:
+                pass
+        full = [s for s, n in packs.items() if n and {"maps/escape1.bsp", "maps/escape2.bsp"} <= n]
+        # Medal of Honor and Call of Duty have a folder named main too
+        home = bool(full) or name == port.spec["folder"].lower() or name == "main" and any(
+            s.low in sizes or s.low in own or RTCW_ONLINE.match(s.low) for s in packs)
+        game, online, ports_own = [(s, "Main/pak0.pk3") for s in full], [], []
+        code = not home and any(re.match(r"(qagame|cgame|ui).*\.(dll|so)$", s.low) for s in pile.within(folder))
+        for s, names in packs.items():
+            if s in full:
+                continue
+            if names is None:
+                if home or s.low in sizes:
+                    pile.take(port, s.name, [(s, s.name)], "This file is damaged or incomplete. Copy it again.")
+            elif s.low in sizes and (home or s.size == sizes[s.low]):
+                game.append((s, f"Main/{s.low}"))  # other languages have other sizes
+            elif home and s.low in own:
+                ports_own.append((s, s.name))
+            elif RTCW_ONLINE.match(s.low) and (home or s.low != "mp_bin.pk3"):
+                online.append((s, s.name))
+            elif {"maps/escape1.bsp", "maps/cutscene1.bsp"} <= names:
+                pile.take(port, "Return to Castle Wolfenstein demo", [(s, s.name)],
+                          "RTCWQuest brings the demo along itself. For the whole game it needs the Main folder of the full version.")
+            elif home and s.low == "pak0.pk3":
+                pile.take(port, str(s.rel), [(s, s.name)], "This isn't the pak0.pk3 of Return to Castle Wolfenstein.")
+            elif home or any(RTCW_MAP.match(n) for n in names):
+                pile.take(port, f"Wolfenstein add-on: {s.name}", [(s, f"Main/{s.name}")],
+                          "This has game code of its own, which only works on a PC. RTCWQuest can't play it." if code else "")
+        if game:
+            pile.take(port, "Return to Castle Wolfenstein" if full else "Return to Castle Wolfenstein, part of the files", game)
+        if online:
+            pile.take(port, "Return to Castle Wolfenstein, multiplayer", online, "RTCWQuest only has the single-player game, so it doesn't need these.")
+        if ports_own:
+            pile.take(port, "RTCWQuest's own files", ports_own, "RTCWQuest brings these along itself.")
+
+
 FINDERS = {"quake": find_quake, "quake2": find_quake2, "quake3": find_quake3, "jedi": find_jedi, "raze": find_raze, "doom": find_doom,
-           "goldsrc": find_goldsrc, "doom3": find_doom3}
+           "goldsrc": find_goldsrc, "doom3": find_doom3, "rtcw": find_rtcw}
 # Half-Life first, as it takes whole folders. Doom last: it accepts every WAD and any mod that looks like its own.
-ORDER = ["goldsrc", "doom3", "quake2", "quake", "jedi", "quake3", "raze", "doom"]
+ORDER = ["goldsrc", "doom3", "quake2", "quake", "rtcw", "jedi", "quake3", "raze", "doom"]
 
 
 def _order(port):
@@ -937,6 +984,19 @@ def _check_quake3(port, name, f, size):
     return "ok", f"{len(maps)} maps" if len(maps) > 1 else f"Map: {maps[0]}" if maps else ""
 
 
+def _check_rtcw(port, name, f, size):
+    names = {n.lower() for n in zip_names(f)}
+    if name.lower() == "main/pak0.pk3":
+        if "maps/escape2.bsp" in names:
+            return "ok", "The full game"
+        if "maps/escape1.bsp" in names:
+            return "note", "The demo. Import the Main folder of your own game for the whole game."
+        return "bad", "This isn't the file of Return to Castle Wolfenstein"
+    maps = single_player_maps(names)
+    if maps and name.rpartition("/")[2].lower() not in port.spec["sizes"]:
+        return "ok", f"{len(maps)} maps" if len(maps) > 1 else f"Map: {maps[0]}"
+
+
 def _check_jedi(port, name, f, size):
     if not name.lower().endswith(".pk3"):
         return None
@@ -978,7 +1038,7 @@ def _check_doom3(port, name, f, size):
 
 
 _CHECKS = {"goldsrc": _check_goldsrc, "doom": _check_doom, "quake": _check_quake, "quake2": _check_quake2, "quake3": _check_quake3, "jedi": _check_jedi, "raze": _check_raze,
-           "doom3": _check_doom3}
+           "doom3": _check_doom3, "rtcw": _check_rtcw}
 
 
 def check_game(port, game):

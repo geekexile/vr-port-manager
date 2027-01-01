@@ -59,6 +59,10 @@ PAK1 = pak_of({"maps/e2m1.bsp": BSP})
 BSP2 = b"IBSP\x26\0\0\0map"
 Q2PAK0 = pak_of({"maps/base1.bsp": BSP2, "maps/base2.bsp": BSP2})
 
+BSPW = b"IBSP\x2f\0\0\0map"
+WOLF_DEMO = zip_of({"maps/cutscene1.bsp": BSPW, "maps/escape1.bsp": BSPW, "maps/escape1.ai": b"x", "scripts/a.shader": b"x"})
+WOLF = zip_of({"maps/cutscene1.bsp": BSPW, "maps/escape1.bsp": BSPW, "maps/escape2.bsp": BSPW, "maps/escape1.ai": b"x"})
+
 
 class Base(unittest.TestCase):
     def setUp(self):
@@ -67,9 +71,9 @@ class Base(unittest.TestCase):
         self.home = Path(tmp.name)
         self.drop = DropFolder(self.home / "drop", settle=0)
         self.drop.path.mkdir()
-        self.doom, self.quake, self.raze, self.quake3, self.jedi, self.half, self.doom3, self.quake2 = self.ports = [
+        self.doom, self.quake, self.raze, self.quake3, self.jedi, self.half, self.doom3, self.quake2, self.rtcw = self.ports = [
             Port.load(ROOT / f"ports/{i}.json", data=self.home / i) for i in ("questzdoom", "quakequest", "razexr", "quake3quest", "jkxr", "lambda1vr",
-                                                               "doom3quest", "quake2quest")]
+                                                               "doom3quest", "quake2quest", "rtcwquest")]
         for p in self.ports:
             p.data.mkdir()
 
@@ -495,6 +499,91 @@ class Recognize(Base):
         for content in (pak_of({"maps/base1.bsp": BSP2, "mapdb.json": b"{}"}), PAK0, b"nope" * 9):
             self.put("pak0.pak", content, self.quake2.data)
             self.assertEqual(check_file(self.quake2, "pak0.pak")[0], "bad")
+
+    def wolf(self, top, base=None):
+        self.put(top + "pak0.pk3", WOLF, base)
+        for i in range(1, 5):
+            self.put(f"{top}sp_pak{i}.pk3", zip_of({"text/a.txt": b"x", **({"maps/dam.bsp": BSPW, "maps/end.ai": b"x"} if i == 4 else {})}), base)
+
+    def test_rtcw_from_the_steam_folder(self):
+        top = "Return to Castle Wolfenstein/"
+        self.wolf(top + "Main/")
+        others = ["WolfSP.exe", "qagamex86.dll", "uix86.dll", "Main/autoexec.cfg", "Main/save/a.svg", "Main/qagame_mp_x86.dll"]
+        for n in others:
+            self.put(top + n, b"x")
+        online = {"mp_bin": {"ui_mp_x86.dll": b"x"}, "mp_pak0": {"maps/mp_base.bsp": BSPW}, "mp_pak4": {"scripts/gfx.shader": b"x"},
+                  "mp_pakmaps0": {"maps/mp_ice.bsp": BSPW, "gfx/2d/a.tga": b"x"}}
+        for n, c in online.items():
+            self.put(f"{top}Main/{n}.pk3", zip_of(c))
+        got = self.scan()
+        self.assertEqual({(i.port, t, i.state, len(i.moves)) for t, i in got.items()},
+                         {(self.rtcw, "Return to Castle Wolfenstein", "new", 5), (self.rtcw, "Return to Castle Wolfenstein, multiplayer", "problem", 4)})
+        self.assertEqual(len(self.items), 2)
+        self.drop.bring(got["Return to Castle Wolfenstein"], self.ports)
+        self.assertEqual(self.tree(self.rtcw), ["Main/pak0.pk3", *(f"Main/sp_pak{i}.pk3" for i in range(1, 5))])
+        self.assertEqual(len(self.left()), len(others) + len(online), "everything else stays where it was")
+        state, text = check_game(self.rtcw, self.rtcw.game("rtcw"))
+        self.assertEqual(state, "ok")
+        self.assertIn("5 files", text)
+        self.assertIn("The full game", text)
+
+    def test_rtcw_pieces_and_add_ons(self):
+        level = zip_of({"maps/keep.bsp": BSPW, "maps/keep.ai": b"x", "scripts/keep.shader": b"x"})
+        self.put("keep.zip", zip_of({"keep.pk3": level, "readme.txt": b"hi"}))
+        self.put("RTCWQuest/Main/sp_pak2.pk3", zip_of({"gfx/a.tga": b"x"}))
+        self.put("RTCWQuest/Main/HD.pk3", zip_of({"textures/a.tga": b"x"}))
+        self.put("RTCWQuest/Main/z_vr_assets.pk3", zip_of({"gfx/2d/a.tga": b"x"}))
+        self.put("conversion/new.pk3", level)
+        self.put("conversion/qagamex86.dll", b"MZ")
+        self.scan()
+        self.assertEqual({i.title: i.state for i in self.items}, {
+            "Return to Castle Wolfenstein, part of the files": "new", "Wolfenstein add-on: keep.pk3": "new", "Wolfenstein add-on: HD.pk3": "new",
+            "RTCWQuest's own files": "problem", "Wolfenstein add-on: new.pk3": "problem"})
+        for i in self.items:
+            if i.state == "new":
+                self.drop.bring(i, self.ports)
+        self.assertEqual(self.tree(self.rtcw), ["Main/HD.pk3", "Main/keep.pk3", "Main/sp_pak2.pk3"])
+        self.assertEqual(check_file(self.rtcw, "Main/keep.pk3"), ("ok", "Map: keep"))
+
+    def test_not_for_rtcwquest(self):
+        self.put("moh/main/pak0.pk3", zip_of({"maps/dm/mohdm1.bsp": b"2015\x13\0\0\0"}))
+        self.put("et/etmain/pak0.pk3", zip_of({"maps/oasis.bsp": BSPW}))
+        self.put("et/etmain/mp_bin.pk3", zip_of({"ui_mp_x86.dll": b"x"}))
+        self.assertEqual(self.scan(), {})
+        self.put("demo/Main/pak0.pk3", WOLF_DEMO)
+        self.put("cut/Main/pak0.pk3", WOLF[:-9])
+        self.put("cut/Main/sp_pak1.pk3", zip_of({"text/a.txt": b"x"})[:-9])
+        self.put("odd/Main/pak0.pk3", zip_of({"maps/q3dm1.bsp": BSP3}))
+        self.put("odd/Main/sp_pak3.pk3", zip_of({"text/a.txt": b"x"}))
+        self.scan()
+        self.assertEqual(sorted((i.port.id, i.state) for i in self.items), [("rtcwquest", "new")] + [("rtcwquest", "problem")] * 4)
+
+    def test_rtcw_replaces_the_demo(self):
+        self.put("Main/pak0.pk3", WOLF_DEMO, self.rtcw.data)
+        self.rtcw.spec["demo_size"] = len(WOLF_DEMO)
+        self.rtcw.rescan()
+        self.assertEqual(check_game(self.rtcw, self.rtcw.game("rtcw"))[0], "note")
+        self.wolf("Main/")
+        self.assertEqual(self.scan()["Return to Castle Wolfenstein"].state, "replaces")
+        self.bring_all()
+        self.assertEqual((self.drop.path / "Replaced/RTCWQuest/Main/pak0.pk3").read_bytes(), WOLF_DEMO)
+        self.assertEqual(check_game(self.rtcw, self.rtcw.game("rtcw"))[0], "ok")
+
+    def test_removing_rtcw_keeps_what_is_yours(self):
+        self.wolf("Main/", self.rtcw.data)
+        mine = ["Main/save/autosave/escape1.svg", "Main/save/mine.svg", "Main/sp_vpak8.pk3", "Main/wolfconfig.cfg", "Main/z_vr_assets.pk3",
+                "Main/z_zvr_weapons.pk3", "commandline.txt"]
+        for n in mine:
+            self.put(n, b"x", self.rtcw.data)
+        self.put("Main/HD.pk3", zip_of({"textures/a.tga": b"x"}), self.rtcw.data)
+        e = {e["title"]: e for e in installed(self.rtcw)}
+        self.assertEqual({t: (x["state"], len(x["files"])) for t, x in e.items()}, {"Return to Castle Wolfenstein": ("ok", 5), "Add-on: HD.pk3": ("ok", 1)})
+        self.assertEqual(e["Return to Castle Wolfenstein"]["games"], ["Return to Castle Wolfenstein"])
+        remove(self.rtcw, e["Return to Castle Wolfenstein"]["id"])
+        self.assertEqual(self.tree(self.rtcw), sorted([*mine, "Main/HD.pk3"]))
+        for content in (zip_of({"maps/q3dm1.bsp": BSP3}), WOLF[:-9]):
+            self.put("Main/pak0.pk3", content, self.rtcw.data)
+            self.assertEqual(check_file(self.rtcw, "Main/pak0.pk3")[0], "bad")
 
     def test_doom_files(self):
         self.put("doom2.wad", wad(b"IWAD", "MAP01"))

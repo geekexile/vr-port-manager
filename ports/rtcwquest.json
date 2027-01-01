@@ -1,0 +1,48 @@
+{
+ "id": "rtcwquest",
+ "title": "RTCWQuest",
+ "package": "com.drbeef.rtcwquest",
+ "folder": "RTCWQuest",
+ "style": "rtcw",
+ "program": "rtcw",
+ "groups": [
+  {
+   "id": "games",
+   "title": "Games"
+  }
+ ],
+ "settings": [],
+ "hint": "The view can start in an odd place. It corrects itself after a moment.",
+ "defaults": {
+  "supersampling": 1.0,
+  "msaa": 1
+ },
+ "games": [
+  {
+   "id": "rtcw",
+   "title": "Return to Castle Wolfenstein",
+   "group": "games",
+   "files": [
+    "Main/pak0.pk3"
+   ],
+   "art": "@port",
+   "note": "",
+   "without_it": "This is the demo, with the first levels. Import the Main folder of your own Return to Castle Wolfenstein for the whole game."
+  }
+ ],
+ "demo_size": 122757192,
+ "sizes": {
+  "sp_pak1.pk3": 293887431,
+  "sp_pak2.pk3": 11026123,
+  "sp_pak3.pk3": 152544,
+  "sp_pak4.pk3": 15532040
+ },
+ "own": [
+  "sp_vpak8.pk3",
+  "z_vr_assets.pk3",
+  "z_zvr_weapons.pk3"
+ ],
+ "folders": [
+  "Main"
+ ]
+}

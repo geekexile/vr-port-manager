@@ -477,6 +477,43 @@ class Quake2(unittest.TestCase):
         self.assertEqual([p.name for p in self.data.iterdir()], ["commandline.txt"])
 
 
+class Rtcw(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.data = Path(tmp.name) / "RTCWQuest"
+        (self.data / "Main").mkdir(parents=True)
+        self.port = Port.load(ROOT / "ports/rtcwquest.json", data=self.data)
+
+    def add(self, *names):
+        for n in names:
+            (self.data / "Main" / n).write_bytes(b"x")
+        self.port.rescan()
+        return self.port.game("rtcw")
+
+    def test_the_game(self):
+        self.assertEqual(self.add()["missing"], ["Main/pak0.pk3", "Main/sp_pak1.pk3"])
+        game = self.add("PAK0.pk3", "sp_vpak8.pk3", "z_vr_assets.pk3")
+        with self.assertRaisesRegex(PortError, "sp_pak1.pk3"):
+            self.port.command(game, self.port.spec["defaults"])
+        game = self.add("sp_pak1.pk3", "sp_pak2.pk3")
+        self.assertEqual(self.port.command(game, self.port.spec["defaults"]), "rtcw")
+        self.assertIn("sp_pak3.pk3, sp_pak4.pk3", self.port.note(game))
+        game = self.add("sp_pak3.pk3", "sp_pak4.pk3")
+        self.assertEqual((self.port.note(game), self.port.settings), ("", []))
+
+    def test_the_demo_needs_one_file_and_says_so(self):
+        self.port.spec["demo_size"] = 1
+        game = self.add("pak0.pk3")
+        self.assertEqual(game["missing"], [])
+        self.assertIn("demo", self.port.note(game))
+
+    def test_the_stock_command_is_left_alone(self):
+        (self.data / "commandline.txt").write_bytes(b"rtcw")
+        self.port.activate("rtcw")
+        self.assertEqual(sorted(p.name for p in self.data.iterdir()), ["Main", "commandline.txt"])
+
+
 class Raze(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
