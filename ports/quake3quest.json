@@ -40,9 +40,9 @@
    ],
    "game": "missionpack",
    "art": "",
-   "note": "Not tried in Quake3Quest yet.",
+   "note": "",
    "full_version": "missionpack/pak3.pk3",
-   "without_it": "Not tried in Quake3Quest yet. The 1.32 patch for it is missing: import pak1.pk3 to pak3.pk3 of its missionpack folder."
+   "without_it": "The 1.32 patch for it is missing. Get add-ons can download it."
   }
  ],
  "demo_size": 46853694,
@@ -103,11 +103,42 @@
  ],
  "get_groups": [
   {
+   "id": "patches",
+   "title": "Patches"
+  },
+  {
    "id": "packs",
    "title": "Map packs for Team Arena"
   }
  ],
  "get": [
+  {
+   "id": "tapatch",
+   "title": "Team Arena, 1.32 patch",
+   "group": "patches",
+   "from": "an archive of id Software's own files",
+   "urls": [
+    "https://www.gamers.org/pub/mirrors/ftp.idsoftware.com/quake3/linux/linuxq3apoint-1.32b-3.x86.run",
+    "https://ftpmirror1.infania.net/pub/idsoftware/quake3/linux/linuxq3apoint-1.32b-3.x86.run"
+   ],
+   "size": 30923961,
+   "sha256": "c36132c5556b35e01950f1e9c646235033a5130f87ad776ba2bc7becf4f4f186",
+   "files": [
+    "missionpack/pak1.pk3",
+    "missionpack/pak2.pk3",
+    "missionpack/pak3.pk3"
+   ],
+   "after": {
+    "missionpack/pak0.pk3": "Team Arena"
+   },
+   "unpack": {
+    "skip": 8251,
+    "from": "missionpack",
+    "to": "missionpack"
+   },
+   "by": "id Software",
+   "note": "The last official patch. The version on Steam comes without it."
+  },
   {
    "id": "ta1",
    "title": "Team Arena Map Pack 1",

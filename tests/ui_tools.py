@@ -1,10 +1,11 @@
 """Opens the real window and gives the checks eyes and a hand. Needs PySide6."""
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 from PySide6.QtCore import QPoint, QPointF, Qt, QUrl, qInstallMessageHandler
-from PySide6.QtGui import QFont, QGuiApplication
+from PySide6.QtGui import QFont, QGuiApplication, QWheelEvent
 from PySide6.QtQml import QQmlApplicationEngine
 from PySide6.QtQuick import QQuickWindow  # noqa: F401  (gives the window its grabWindow)
 from PySide6.QtTest import QTest
@@ -80,6 +81,16 @@ def click_at(p):
     QTest.mouseMove(win, p)
     QTest.mouseClick(win, Qt.LeftButton, Qt.NoModifier, p)
     QTest.qWait(120)
+
+
+def stick(x, y, step, times):
+    """The thumbstick over a list: many small wheel steps."""
+    p = QPointF(x, y)
+    for _ in range(times):
+        event = QWheelEvent(p, win.mapToGlobal(p), QPoint(), QPoint(0, step), Qt.NoButton, Qt.NoModifier, Qt.NoScrollPhase, False)
+        event.setTimestamp(int(time.monotonic() * 1000))
+        app.sendEvent(win, event)
+        QTest.qWait(11)
 
 
 def click(text):

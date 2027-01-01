@@ -16,7 +16,7 @@
   }
  ],
  "settings": [],
- "hint": "Sharpness is in the game's own VR options.",
+ "hint": "Screens in the game are touch screens: stand close, look right at one until your hand points a finger, then tap it. Sharpness is in the game's own VR options.",
  "defaults": {
   "supersampling": 1.1,
   "msaa": 1
@@ -72,7 +72,8 @@
   "cdoom": {
    "folder": "cdoom",
    "title": "Classic Doom 3",
-   "alone": true
+   "alone": true,
+   "note": "There is no use button: most doors open when you walk up to them. A screen can stay black until you stand close and look right at it."
   },
   "doom_ii_for_doom_3_unofficial": {
    "folder": "Doom_II_for_Doom_3_unofficial",
@@ -82,7 +83,8 @@
   "tfphobos": {
    "folder": "tfphobos",
    "title": "Phobos",
-   "expansion": true
+   "expansion": true,
+   "note": "Things you can use show a light-blue word when you stand close and look at them: pull the trigger. B jumps, A crouches. The mod's own controls menu is for keyboard and mouse only, so leave it as it is."
   }
  },
  "sizes": {

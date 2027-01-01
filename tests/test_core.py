@@ -441,6 +441,7 @@ class Doom3(unittest.TestCase):
         self.add("cdoom/pak400.pk4", "cdoom/pak399cd.pk4", "MyMod/a.pk4", "bad name/a.pk4", "tfphobos/pak399tfp.pk4", "notes/readme.txt")
         self.assertEqual({g["title"] for g in self.port.games if g["group"] == "found"}, {"Classic Doom 3", "MyMod", "bad name"})
         self.assertEqual(self.command("folder:cdoom"), "Doom3Quest +set fs_game cdoom")
+        self.assertIn("no use button", self.port.game("folder:cdoom")["note"])
         self.assertEqual(self.command("folder:MyMod"), "Doom3Quest +set fs_game MyMod +set fs_game_base d3xp")
         with self.assertRaisesRegex(PortError, "bad name"):
             self.command("folder:bad name")

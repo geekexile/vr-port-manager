@@ -20,7 +20,7 @@ Looks after the data files of Dr Beef's VR ports, and of PreyVR, on the Steam Fr
 | Quake3Quest | 1.2.0, patched (see below) | Quake III Arena, Team Arena, map packs and mods | Played from this app; mods from the game's own menu |
 | JKXR | 1.2.0, patched (see below) | Jedi Outcast, Jedi Academy, single-player mods | Played from this app |
 | Lambda1VR | 1.7.3 | Half-Life, Blue Shift, Opposing Force, mods without game code of their own | Played from this app; mods not tried yet |
-| Doom3Quest | 1.4.8 | Doom 3, Resurrection of Evil, The Lost Mission, mods without game code of their own | Doom 3 and Resurrection of Evil played from this app; the rest not tried yet |
+| Doom3Quest | 1.4.8 | Doom 3, Resurrection of Evil, The Lost Mission, mods without game code of their own | Doom 3, Resurrection of Evil and the mods Classic Doom 3 and Phobos played from this app; the rest not tried yet |
 | Quake2Quest | 1.1.1, patched (see below) | Quake II | Played from this app |
 | RTCWQuest | 1.5.0, unreleased and patched (see below) | Return to Castle Wolfenstein (single player) | Played from this app |
 | PreyVR (by Luboš Vonásek) | 1.2.4 | Prey (2006), with the bonus maps that come with the port | Played from this app, with the bonus map Altered Reality; the other bonus maps not tried yet |
@@ -79,6 +79,8 @@ Lambda1VR crashes while closing on the Frame, after everything has been saved. Y
 
 **Doom3Quest:** `pak000.pk4` to `pak008.pk4` in the `base` folder of the original Doom 3, and the `d3xp` folder of Resurrection of Evil. Copy the whole `Doom 3` folder of your Steam library, or just those two. The BFG Edition's files don't work and are refused. The Lost Mission came with the BFG Edition, but those files don't work either: it needs the fan-made version for the original Doom 3, with an `lm_pak.pk4`. A folder with PK4 files is kept as a mod; mods with game code of their own are refused, except the ones Doom3Quest has support for (Classic Doom 3, Doom II for Doom 3, Phobos).
 
+Screens in Doom3Quest's games are touch screens: stand close, look right at one until your hand points a finger, then tap it. In Classic Doom 3 a screen can stay black until you do. There is no use button: most doors open when you walk up to them.
+
 If you face the wrong way when Doom3Quest starts, use the Frame's own recentering. Sharpness and smooth edges are in the game's VR options.
 
 **Quake2Quest:** the `baseq2` folder of the original Quake II: `pak0.pak`, `pak1.pak` and `pak2.pak`, and its `video` folder with the films. Copy the whole `Quake 2` folder of your Steam library, or just that one. The port brings the demo along, and `pak0.pak` of the full game takes its place. The 2023 remaster's `pak0.pak` doesn't work and is refused, but its soundtrack does (`rerelease/baseq2/music`; the app gives the tracks the names the port looks for). Other numbered PAK files in a `baseq2` folder, such as sharper textures, are kept as add-ons. The mission packs and Capture the Flag need game code of their own, which the port doesn't have, so they are refused.
@@ -100,10 +102,10 @@ Most ports have a "Get add-ons" page. Press Download; several can wait in line, 
 | Port | To download | Status |
 | --- | --- | --- |
 | QuestZDoom | 36 free games, map packs and mods | Several played |
-| QuakeQuest | 11 episodes and map packs | Beyond Belief played, the others not tried yet |
-| RazeXR | Wanton Destruction and Twin Dragon, the two free expansions of Shadow Warrior (needs the full US version 1.2) | Not tried yet |
-| Quake3Quest | id Software's two free map packs for Team Arena | Not tried yet |
-| Lambda1VR | Road of Destiny and Exodus, two small map packs for Half-Life. Each gets a folder of its own, apart from Half-Life's files | Not tried yet |
+| QuakeQuest | 11 episodes and map packs | Beyond Belief and Insomnia played, the others not tried yet |
+| RazeXR | Wanton Destruction and Twin Dragon, the two free expansions of Shadow Warrior (needs the full US version 1.2) | Twin Dragon played, Wanton Destruction not tried yet |
+| Quake3Quest | The 1.32 patch for Team Arena, which the Steam version lacks, and id Software's two free map packs for it | Team Arena played with the patch, the map packs not confirmed yet |
+| Lambda1VR | Road of Destiny and Exodus, two small map packs for Half-Life. Each gets a folder of its own, apart from Half-Life's files | Road of Destiny played, Exodus not tried yet |
 | JKXR, Doom3Quest | Only web addresses, see below | |
 
 - Nothing is downloaded until you press the button, and the app contacts no server otherwise.

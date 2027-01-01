@@ -6,6 +6,7 @@ and "by_hand" (sites that don't want programs to download from them). No Qt in h
 import hashlib
 import http.client
 import shutil
+import tarfile
 import urllib.error
 import urllib.request
 import zipfile
@@ -91,25 +92,42 @@ def download(e, drop, progress, stop):
         raise
 
 
+def _contents(archive, skip):
+    """(name, open file) for every file in a zip, or in an old Linux installer: a script of `skip` bytes with a tar.gz
+    behind it. The script is never run."""
+    if not skip:
+        with zipfile.ZipFile(archive) as z:
+            for i in z.infolist():
+                if not i.is_dir():
+                    with z.open(i) as f:
+                        yield PurePosixPath(i.filename), f
+        return
+    with open(archive, "rb") as whole:
+        whole.seek(skip)
+        with tarfile.open(fileobj=whole, mode="r|gz") as t:
+            for i in t:
+                if i.isfile():
+                    yield PurePosixPath(i.name), t.extractfile(i)
+
+
 def _unpack(e, folder):
-    """Turn maps that were made to be poured into the game's own folder into a folder of their own. Names become lower
-    case: the maps ask for each other without minding it, and the Frame does mind."""
+    """Take one folder out of a download that the importer can't take as it is: maps that were made to be poured into the
+    game's own folder, which get a folder of their own, or an installer. Names become lower case: the maps ask for each
+    other without minding it, and the Frame does mind."""
     rule = e["unpack"]
     to = folder / rule["to"]
     archive = next(p for p in folder.iterdir() if p.is_file())
     try:
-        with zipfile.ZipFile(archive) as z:
-            for i in z.infolist():
-                name = PurePosixPath(i.filename)
-                if i.is_dir() or ".." in name.parts or not name.is_relative_to(rule["from"]) or name.suffix.lower() == ".nod":
-                    continue  # .nod files are made for one engine, and it makes its own
-                target = to / str(name.relative_to(rule["from"])).lower()
-                target.parent.mkdir(parents=True, exist_ok=True)
-                with z.open(i) as a, open(target, "wb") as b:
-                    shutil.copyfileobj(a, b)
-    except (zipfile.BadZipFile, zlib.error, NotImplementedError, RuntimeError) as exc:
+        for name, a in _contents(archive, rule.get("skip", 0)):
+            if ".." in name.parts or not name.is_relative_to(rule["from"]) or name.suffix.lower() == ".nod":
+                continue  # .nod files are made for one engine, and it makes its own
+            target = to / str(name.relative_to(rule["from"])).lower()
+            target.parent.mkdir(parents=True, exist_ok=True)
+            with open(target, "wb") as b:
+                shutil.copyfileobj(a, b)
+    except (zipfile.BadZipFile, tarfile.TarError, EOFError, zlib.error, NotImplementedError, RuntimeError) as exc:
         raise PortError(f"{e['title']} couldn't be unpacked.") from exc
-    for name, text in rule["write"].items():
+    for name, text in rule.get("write", {}).items():
         (to / name).write_text(text, encoding="utf-8", newline="\n")
     archive.unlink()
 

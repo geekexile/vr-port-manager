@@ -496,7 +496,7 @@ class Quake3Port(QuakePort):
     def sets(self):
         patch = {k["file"] for k in self.spec["paks"]}
         files = {k: v for k, v in self.files.items() if k.split("/")[1] not in self.spec["own"]}  # the port puts its own back
-        packs = [(e["title"], [f.lower() for f in e["files"]]) for e in self.spec.get("get", [])]
+        packs = [(e["title"], [f.lower() for f in e["files"]]) for e in self.spec.get("get", []) if e["group"] == "packs"]
         extra = {f for _, names in packs for f in names}
         out = [("Quake III Arena", [v for k, v in files.items() if k in patch]),
                ("Team Arena", [v for k, v in files.items() if k.startswith("missionpack/") and k not in extra])]
@@ -793,7 +793,7 @@ class Doom3Port(Port):
             known = self.spec["mods"].get(low, {})
             out.append({"id": "folder:" + folder, "title": known.get("title", folder), "group": "found", "folder": folder, "files": packs[:1],
                         "mods": [], "art": "", "expansion": known.get("expansion", False), "alone": known.get("alone", False),
-                        "note": "Doom3Quest has support for this one, but it hasn't been tried on the Frame yet." if known else
+                        "note": known.get("note") or "Doom3Quest has support for this one, but it hasn't been tried on the Frame yet." if known else
                                 "A mod folder on your Frame. Doom3Quest runs it with its own game code, so a mod that changes "
                                 "the rules may not play as intended."})
         return out

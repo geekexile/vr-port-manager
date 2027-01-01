@@ -5,7 +5,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from PySide6.QtCore import QObject, QPoint, Qt
+from PySide6.QtCore import QObject, QPoint, QPointF, Qt
 from PySide6.QtTest import QTest
 
 import ui_tools
@@ -40,6 +40,17 @@ def on(title):
 
 
 find("Voxel Doom").forceActiveFocus()  # scrolls it into view
+QTest.qWait(100)
+row = find("Voxel Doom")
+before = row.mapToScene(QPointF(0, 0)).y()
+ui_tools.stick(1000, 400, 60, 80)
+top = row.mapToScene(QPointF(0, 0)).y()
+ui_tools.stick(1000, 400, -10, 20)
+check("the stick scrolls the mods", top >= before and abs(top - row.mapToScene(QPointF(0, 0)).y() - 200) < 1)
+ui_tools.stick(1000, 400, 60, 80)
+check("and stops at the top", row.mapToScene(QPointF(0, 0)).y() == top)
+find("Play").forceActiveFocus()
+row.forceActiveFocus()
 QTest.qWait(100)
 click("Voxel Doom")
 check("mod turned off", not on("Voxel Doom"))

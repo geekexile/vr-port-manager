@@ -2,8 +2,10 @@
 import functools
 import hashlib
 import http.server
+import io
 import json
 import re
+import tarfile
 import threading
 import unittest
 from unittest import mock
@@ -150,6 +152,25 @@ class Download(Base):
         self.assertEqual(self.tree(self.quake3), sorted(["missionpack/pak0.pk3", *e["files"]]))
         sets = dict(self.quake3.sets())
         self.assertEqual((sets["Team Arena"], sets[e["title"]]), (["missionpack/pak0.pk3"], e["files"]))
+
+    def test_team_arena_patch_comes_out_of_its_installer(self):
+        self.put("missionpack/pak0.pk3", b"x", self.quake3.data)
+        e = fetch.entry(self.quake3, "tapatch")
+        script, box = b"#!/bin/sh\nexit 1\n", io.BytesIO()
+        pak = zip_of({"vm/ui.qvm": b"y"})
+        with tarfile.open(fileobj=box, mode="w:gz") as t:
+            for name in ("setup.sh", "baseq3/pak1.pk3", *e["files"], "missionpack/../../evil.pk3"):
+                info = tarfile.TarInfo(name)
+                info.size = len(pak)
+                t.addfile(info, io.BytesIO(pak))
+        rule = {**e["unpack"], "skip": len(script)}
+        self.get(self.quake3, {**self.offer("patch.run", script + box.getvalue(), e["files"]), "unpack": rule})
+        self.assertEqual(self.tree(self.quake3), ["missionpack/pak0.pk3", *e["files"]])
+        self.assertEqual(len(dict(self.quake3.sets())["Team Arena"]), 4)  # the patch goes when the game goes
+        self.assertEqual(self.left(), [])
+        cut = self.offer("patch.run", script + box.getvalue()[:-60], e["files"])
+        with self.assertRaisesRegex(PortError, "unpacked"):
+            self.get(self.quake3, {**cut, "unpack": rule})
 
     def test_half_life_maps_get_a_folder_of_their_own(self):
         e = fetch.entry(self.half, "exodus")
