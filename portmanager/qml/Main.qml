@@ -119,6 +119,7 @@ Window {
                     Btn { Layout.fillWidth: true; text: "Setup"; selected: win.page === "setup"; onClicked: { backend.close(); win.page = "setup" } }
                     Btn { Layout.fillWidth: true; text: "Quit"; onClicked: Qt.quit() }
                 }
+                Text { objectName: "version"; Layout.alignment: Qt.AlignHCenter; text: "VR Port Manager " + backend.status.version; color: Theme.quiet; font.pixelSize: Theme.small }
             }
         }
 

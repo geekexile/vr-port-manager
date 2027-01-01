@@ -31,6 +31,5 @@ Item {
             Btn { text: "Go back to previous setup"; onClicked: backend.restore() }
         }
         Item { Layout.fillHeight: true }
-        Text { text: "VR Port Manager " + root.status.version; color: Theme.quiet; font.pixelSize: Theme.small }
     }
 }

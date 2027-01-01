@@ -5,11 +5,12 @@ import sys
 import tempfile
 from pathlib import Path
 
-from PySide6.QtCore import QPoint, Qt
+from PySide6.QtCore import QObject, QPoint, Qt
 from PySide6.QtTest import QTest
 
 import ui_tools
 from ui_tools import check, click, click_at, find, finish, shot  # noqa: F401
+from portmanager import __version__  # noqa: E402  (ui_tools makes it importable)
 
 doom_data, quake_data, raze_data, quake3_data, jedi_data, half_data, doom3_data, quake2_data, rtcw_data, prey_data, out = map(Path, sys.argv[1:12])
 empty = tempfile.TemporaryDirectory()
@@ -89,6 +90,8 @@ QTest.qWait(100)
 check("left arrow reaches the sections", backend.section == backend.sections[0]["id"])
 click("Setup")
 shot("6-setup")
+version = win.findChild(QObject, "version")
+check("the version is in sight", version.property("visible") and version.property("text") == "VR Port Manager " + __version__)
 backend.state.played(backend.port, backend.port.game("legendofdoom"))
 backend._refresh()
 QTest.qWait(200)

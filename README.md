@@ -137,6 +137,8 @@ Up to version 0.3 this app was called Frame Launcher. Your choices are taken alo
 | Game data | only inside the ports' own data folders |
 | Active setup of a port | its `commandline.txt`; the previous one is kept in `commandline.txt.bak`, your first one in `commandline.original.txt` |
 
+The version is at the bottom of the side panel. Please include it, and the log, when you report a problem.
+
 To remove the app, delete the first three and `~/.local/share/applications/vr-port-manager.desktop`, and remove the entry in Steam.
 
 ## How it works
