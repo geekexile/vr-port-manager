@@ -35,6 +35,12 @@ Copy files, folders or zips to `VRPortDrop` in the Frame's home folder, for exam
 scp -r "C:\Games\Quake" steamos@frame:VRPortDrop/
 ```
 
+or from a Mac or Linux:
+
+```
+scp -r ~/Games/Quake steamos@frame:VRPortDrop/
+```
+
 Then open Files. New files appear there by themselves; press Import, or Import all.
 
 - Nothing is overwritten. If a different version is already on the Frame, it moves to `VRPortDrop/Replaced`.
@@ -118,13 +124,14 @@ ModDB and JKHub don't allow programs to download from them. For those, the page 
 
 ## Install or update
 
-From this folder, on Windows:
+You need this project on your computer, Python 3.9 or newer with pip, and a Frame that is awake and that you can reach with `ssh steamos@frame`. Close VR Port Manager on the Frame first. Then, from this folder:
 
-```
-.\tools\deploy.ps1
-```
+| Your computer | Command | With a specific SSH key | If it doesn't know the name `frame` |
+| --- | --- | --- | --- |
+| Windows | `.\tools\deploy.ps1` | `-Key <path>` | `-Frame steamos@<address>` |
+| Mac or Linux | `sh tools/deploy.sh` | `-k <path>` | `-f steamos@<address>` |
 
-Add `-Key <path>` to use a specific SSH key. It builds the package, copies it to the Frame and adds "VR Port Manager" to the Steam library the first time, with its artwork. Pictures you chose yourself in Steam are kept.
+The script builds the package, copies it to the Frame and adds "VR Port Manager" to the Steam library the first time, with its artwork. Pictures you chose yourself in Steam are kept.
 
 **Restart Steam after the first install** (or reboot the Frame) to see the artwork: Steam only picks up new pictures when it starts. If the entry still has none, start VR Port Manager once, which adds any missing pictures, and restart Steam again.
 
@@ -142,6 +149,17 @@ Up to version 0.3 this app was called Frame Launcher. Your choices are taken alo
 The version is at the bottom of the side panel. Please include it, and the log, when you report a problem.
 
 To remove the app, delete the first three and `~/.local/share/applications/vr-port-manager.desktop`, and remove the entry in Steam.
+
+### Mac and Linux: testers wanted
+
+The Mac and Linux installer is new. On Ubuntu 24.04 it builds the package and installs it in a test folder, and its SSH step works with a real Frame, but nobody has done the whole thing from a Linux computer yet, **and it has never run on a Mac**. If you have either and a Steam Frame, please try it and [open an issue](https://github.com/geekexile/vr-port-manager/issues/new) to say how it went, also when everything worked. Helpful to know:
+
+- your system and its version (`sw_vers` on a Mac, `cat /etc/os-release` on Linux), and whether the Mac has an Apple or an Intel processor
+- what `python3 --version` says
+- the version of VR Port Manager at the bottom of its side panel, if you got that far
+- what the script printed, if it failed. Take out names, addresses and folders you don't want to share: issues are public.
+
+Feedback about the app itself is just as welcome there.
 
 ## How it works
 
