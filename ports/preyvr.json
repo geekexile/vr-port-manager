@@ -11,7 +11,7 @@
   }
  ],
  "settings": [],
- "hint": "The bonus maps are in the game's own menu, under Mods. Sharpness and smooth edges are in its options.",
+ "hint": "Bonus maps: choose Mods, the small button at the bottom right of the game's main menu. It is hidden while a game is loaded. To open a door with a handle, step back and point your head at the handle until an empty hand comes up, then pull the trigger. Sharpness and smooth edges are in the game's options.",
  "defaults": {
   "supersampling": 1.3,
   "msaa": 0

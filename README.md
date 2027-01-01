@@ -90,7 +90,7 @@ The official RTCWQuest 1.4.1 doesn't run on the Frame: it is a 32-bit app, and i
 
 **PreyVR:** `pak000.pk4` to `pak004.pk4` in the `base` folder of Prey (2006), with the 1.4 patch. Copy the whole game folder, or just `base`. The port brings its demo and seven files with bonus maps and sounds along itself, and puts them back when they are missing, so those aren't imported or offered for removal. Other PK4 files next to the game's own are kept as add-ons (not tried yet); the port can only start the maps in its own menu.
 
-PreyVR reads no command line, so this app only starts it. The bonus maps, sharpness and smooth edges are in the game's own menu. It crashes while closing on the Frame, after everything has been saved. You may not notice.
+PreyVR reads no command line, so this app only starts it. The bonus maps are in the game's own main menu: choose Mods, the small button at the bottom right. It is hidden while a game is loaded. To open a door with a handle, step back and point your head at the handle until an empty hand comes up, then pull the trigger. Sharpness and smooth edges are in the game's options. It crashes while closing on the Frame, after everything has been saved. You may not notice.
 
 The app only moves files you already have. Fetching freely available add-ons is planned for a later version.
 
