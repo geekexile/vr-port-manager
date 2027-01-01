@@ -146,7 +146,7 @@ class Catalogue(unittest.TestCase):
                     self.assertTrue(e["size"] > 0 and e["files"] and e["from"] and e["title"])
                     for u in e["urls"]:
                         self.assertRegex(u, r"^https?://[\w./-]+$")
-                        self.assertNotIn("moddb", u)  # it doesn't allow this
+                        self.assertNotRegex(u, r"moddb|youfailit")  # they don't allow this
             for e in spec.get("by_hand", []):
                 self.assertTrue(re.match(r"moddb\.com/(downloads|addons)/start/\d+$", e["page"]) and e["files"] and e["title"])
 

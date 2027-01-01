@@ -98,7 +98,7 @@ PreyVR reads no command line, so this app only starts it. The bonus maps are in 
 QuestZDoom and QuakeQuest have a "Get add-ons" page: 36 free games, map packs and mods for Doom, and 11 episodes and map packs for Quake (Beyond Belief works on the Frame; the others are not tried yet). Press Download; several can wait in line, and Cancel stops one.
 
 - Nothing is downloaded until you press the button, and the app contacts no server otherwise.
-- Every file comes from where its maker or an archive offers it: the idgames archive (with two mirrors), Quaddicted, GitHub and the makers' own sites. None of them are in this project.
+- Every file comes from where its maker or an archive offers it: two copies of the idgames archive, Quaddicted, GitHub and the makers' own sites. None of them are in this project.
 - The app knows the size and SHA-256 checksum of every file. One that has changed since it was checked is refused, so a new version of a mod needs an update of this app.
 - Only the files the app knows are taken from a download. A different version that is already on the Frame moves to `VRPortDrop/Replaced`.
 - Downloads stop when you start a game or quit.
